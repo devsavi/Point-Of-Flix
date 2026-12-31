@@ -1,0 +1,715 @@
+"use client";
+
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
+import {
+  BookmarkPlus,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  QrCode,
+  Send,
+  Share2,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  EmptyState,
+  ErrorState,
+  PageSkeleton,
+} from "@/components/shell/LibraryStates";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { APP_NAME, APP_SLUG } from "@/lib/brand";
+import {
+  listSwatchClassName,
+  posterClassName,
+  resolvePosterColors,
+} from "@/lib/library/art";
+import { useLibrary } from "@/lib/library/LibraryContext";
+import {
+  getListCoverage,
+  getListTitles,
+  getTitleProgress,
+  getTotalWatchedMinutes,
+  getWatchStreakDays,
+} from "@/lib/library/selectors";
+import { cn, formatHours, formatRuntime, pluralize } from "@/lib/utils";
+
+type CardFormat = "9:16" | "1:1" | "16:9";
+type CardTemplate = "grid" | "ranking" | "milestone";
+type CardTheme = "light" | "dark" | "accent";
+
+const FORMAT_DIMENSIONS: Record<CardFormat, { w: number; h: number; label: string }> = {
+  "9:16": { w: 720, h: 1280, label: "Story 9:16" },
+  "1:1": { w: 960, h: 960, label: "Square 1:1" },
+  "16:9": { w: 1280, h: 720, label: "Wide 16:9" },
+};
+
+function ShareInner() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { snapshot, loading, error, reload, saveSharedListCopy } = useLibrary();
+
+  const initialListId = params.get("list") ?? "";
+  const isReceiveMode = params.get("mode") === "receive";
+
+  const [selectedListId, setSelectedListId] = useState(initialListId);
+  const [format, setFormat] = useState<CardFormat>("1:1");
+  const [template, setTemplate] = useState<CardTemplate>("grid");
+  const [cardTheme, setCardTheme] = useState<CardTheme>("dark");
+  const [includeNotes, setIncludeNotes] = useState(false); // off by default
+  const [showQr, setShowQr] = useState(false);
+  const [previewReceive, setPreviewReceive] = useState(isReceiveMode);
+
+  const selectedList = useMemo(() => {
+    if (!snapshot) return null;
+    return (
+      snapshot.watchlists.find((w) => w.id === selectedListId) ??
+      snapshot.watchlists[0] ??
+      null
+    );
+  }, [snapshot, selectedListId]);
+
+  if (loading) return <PageSkeleton />;
+  if (error || !snapshot) {
+    return (
+      <div className="container-reel py-14">
+        <ErrorState
+          message={error ?? "Could not load sharing studio."}
+          onRetry={() => void reload()}
+        />
+      </div>
+    );
+  }
+
+  if (!selectedList) {
+    return (
+      <div className="container-reel py-14">
+        <EmptyState
+          title="No list to share yet"
+          description="Create a watchlist first, then return here to design and share a card."
+          actionLabel="Go to Lists"
+          actionHref="/lists"
+        />
+      </div>
+    );
+  }
+
+  const titles = getListTitles(snapshot, selectedList.id);
+  const coverage = getListCoverage(snapshot, selectedList.id);
+  const totalMinutes = getTotalWatchedMinutes(snapshot);
+  const streak = getWatchStreakDays(snapshot);
+
+  const shareNotes = includeNotes
+    ? snapshot.notes
+        .filter((n) => !n.spoiler && titles.some((t) => t.id === n.title_id))
+        .slice(0, 2)
+    : [];
+
+  const shareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`
+      : `https://pointofflix.example/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`;
+
+  const shareText = `Check out my ${APP_NAME} list "${selectedList.name}" (${pluralize(titles.length, "title")}, ${coverage.percent}% watched)`;
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Share link copied");
+    } catch {
+      toast.error("Could not access clipboard. Copy manually from the address bar.");
+    }
+  };
+
+  const handleDownloadPng = async () => {
+    const dim = FORMAT_DIMENSIONS[format];
+    const canvas = document.createElement("canvas");
+    canvas.width = dim.w;
+    canvas.height = dim.h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const readVar = (name: string) => styles.getPropertyValue(name).trim();
+    const bg =
+      cardTheme === "accent"
+        ? readVar("--accent")
+        : cardTheme === "light"
+          ? readVar("--share-light-bg")
+          : readVar("--share-dark-bg");
+    const fg =
+      cardTheme === "accent"
+        ? readVar("--on-accent")
+        : cardTheme === "light"
+          ? readVar("--share-light-fg")
+          : readVar("--share-dark-fg");
+    const sub =
+      cardTheme === "accent"
+        ? fg
+        : cardTheme === "light"
+          ? readVar("--share-light-muted")
+          : readVar("--share-dark-muted");
+    const posterInk = readVar("--poster-ink");
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, dim.w, dim.h);
+
+    const pad = Math.round(dim.w * 0.08);
+    ctx.fillStyle = fg;
+    ctx.font = `600 ${Math.round(dim.w * 0.032)}px system-ui, sans-serif`;
+    ctx.fillText(`${APP_NAME} · ${selectedList.emoji}`, pad, pad + 24);
+
+    ctx.font = `700 ${Math.round(dim.w * 0.072)}px Georgia, serif`;
+    ctx.fillText(selectedList.name.slice(0, 26), pad, pad + 104);
+
+    ctx.fillStyle = sub;
+    ctx.font = `500 ${Math.round(dim.w * 0.03)}px system-ui, sans-serif`;
+    ctx.fillText(
+      `${pluralize(titles.length, "title")} · ${coverage.percent}% watched · ${formatRuntime(coverage.remainingMinutes)} left`,
+      pad,
+      pad + 150,
+    );
+
+    const contentTop = pad + 190;
+    const contentH = dim.h - contentTop - pad;
+
+    if (template === "grid") {
+      const cols = format === "16:9" ? 4 : 2;
+      const rows = format === "16:9" ? 1 : 2;
+      const gap = 18;
+      const cardW = (dim.w - pad * 2 - gap * (cols - 1)) / cols;
+      const cardH = Math.min(contentH / rows - gap, cardW * 1.38);
+
+      titles.slice(0, cols * rows).forEach((title, idx) => {
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        const x = pad + c * (cardW + gap);
+        const y = contentTop + r * (cardH + gap);
+        const pal = resolvePosterColors(title.art);
+        const grad = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+        grad.addColorStop(0, pal.a || bg);
+        grad.addColorStop(0.6, pal.b || fg);
+        grad.addColorStop(1, pal.c || sub);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cardW, cardH, 16);
+        ctx.fill();
+
+        ctx.fillStyle = posterInk;
+        ctx.font = `700 ${Math.round(cardW * 0.095)}px Georgia, serif`;
+        ctx.fillText(title.name.slice(0, 18), x + 16, y + cardH - 22);
+      });
+    } else if (template === "ranking") {
+      titles.slice(0, 5).forEach((title, idx) => {
+        const rowY = contentTop + idx * 68;
+        ctx.fillStyle = sub;
+        ctx.font = `700 28px Georgia, serif`;
+        ctx.fillText(String(idx + 1).padStart(2, "0"), pad, rowY + 34);
+        ctx.fillStyle = fg;
+        ctx.font = `600 28px system-ui, sans-serif`;
+        ctx.fillText(title.name, pad + 60, rowY + 34);
+      });
+    } else {
+      ctx.fillStyle = fg;
+      ctx.font = `700 ${Math.round(dim.w * 0.22)}px Georgia, serif`;
+      ctx.fillText(`${formatHours(totalMinutes)}h`, pad, contentTop + 200);
+      ctx.fillStyle = sub;
+      ctx.font = `500 ${Math.round(dim.w * 0.04)}px system-ui, sans-serif`;
+      ctx.fillText(`watched · ${streak}-day streak active`, pad, contentTop + 260);
+    }
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = `${APP_SLUG}-${selectedList.id}-${format.replace(":", "x")}.png`;
+    link.click();
+    toast.success("Downloaded share card image");
+  };
+
+  const handleSaveCopy = async () => {
+    const created = await saveSharedListCopy(
+      selectedList.name,
+      selectedList.description,
+      selectedList.color,
+      selectedList.emoji,
+      titles.map((t) => t.id),
+    );
+    toast.success(`Saved “${created.name}” to your lists`);
+    router.push(`/lists/${created.id}`);
+  };
+
+  const cardAspectClass =
+    format === "9:16"
+      ? "aspect-[9/16] max-w-[340px]"
+      : format === "16:9"
+        ? "aspect-[16/9] max-w-[600px]"
+        : "aspect-square max-w-[440px]";
+
+  const previewThemeClass =
+    cardTheme === "light"
+      ? "theme-light bg-bg text-text border-line"
+      : cardTheme === "dark"
+        ? "theme-dark bg-bg text-text border-line"
+        : "bg-accent text-on-accent border-transparent";
+
+  return (
+    <div className="container-reel py-10 md:py-14">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="type-section text-text">
+            {previewReceive ? "Shared list" : "Share your shelf"}
+          </h1>
+          <p className="mt-3 text-base text-muted">
+            {previewReceive
+              ? "Someone shared this curated watchlist with you. Save a copy to track it yourself."
+              : "Pick a format, template, and theme to preview and export a clean card."}
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setPreviewReceive((prev) => !prev)}
+        >
+          <Eye size={16} aria-hidden="true" />
+          {previewReceive ? "Back to composer" : "Preview receiving view"}
+        </Button>
+      </header>
+
+      {previewReceive ? (
+        /* Receiving view */
+        <section className="mt-10 rounded-[24px] border border-line bg-surface p-6 md:p-10">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    listSwatchClassName(selectedList.color),
+                    "grid h-12 w-12 place-items-center rounded-full text-2xl",
+                  )}
+                  aria-hidden="true"
+                >
+                  {selectedList.emoji}
+                </span>
+                <Badge variant="outline">Shared via {APP_NAME}</Badge>
+              </div>
+              <h2 className="mt-4 font-display text-4xl text-text">
+                {selectedList.name}
+              </h2>
+              <p className="mt-2 max-w-xl text-base text-muted">
+                {selectedList.description}
+              </p>
+              <p className="mt-3 type-small text-muted">
+                {pluralize(titles.length, "title")} ·{" "}
+                {formatRuntime(coverage.remainingMinutes)} total left
+              </p>
+            </div>
+
+            <Button type="button" onClick={() => void handleSaveCopy()}>
+              <BookmarkPlus size={16} aria-hidden="true" />
+              Save a copy
+            </Button>
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {titles.map((title) => {
+              const prog = getTitleProgress(snapshot, title);
+              return (
+                <div
+                  key={title.id}
+                  className="rounded-[18px] border border-line bg-bg p-2"
+                >
+                  <div
+                    className={cn(
+                      posterClassName(title.art),
+                      "aspect-[2/3] w-full rounded-[12px]",
+                    )}
+                  >
+                    <div className="poster-gradient-scrim absolute inset-x-0 bottom-0 p-3 pt-10">
+                      <p className="font-display text-lg leading-tight">
+                        {title.name}
+                      </p>
+                      <p className="poster-caption-soft text-[12px]">
+                        {title.year} · {prog.percent}%
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        /* Composer + live preview */
+        <section className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          {/* Controls */}
+          <div className="space-y-6 rounded-[24px] border border-line bg-surface p-6">
+            <div className="space-y-2">
+              <Label htmlFor="share-list-select">Watchlist</Label>
+              <Select
+                value={selectedList.id}
+                onValueChange={setSelectedListId}
+              >
+                <SelectTrigger id="share-list-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {snapshot.watchlists.map((list) => (
+                    <SelectItem key={list.id} value={list.id}>
+                      {list.emoji} {list.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-text">Format</legend>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(FORMAT_DIMENSIONS) as CardFormat[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={format === key}
+                    onClick={() => setFormat(key)}
+                    className={cn(
+                      "min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors",
+                      format === key
+                        ? "border-transparent bg-solid text-on-solid"
+                        : "border-line bg-bg text-text hover:border-muted",
+                    )}
+                  >
+                    {FORMAT_DIMENSIONS[key].label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-text">Template</legend>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { key: "grid", label: "Poster grid" },
+                    { key: "ranking", label: "Ranking" },
+                    { key: "milestone", label: "Milestone" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={template === item.key}
+                    onClick={() => setTemplate(item.key)}
+                    className={cn(
+                      "min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors",
+                      template === item.key
+                        ? "border-transparent bg-solid text-on-solid"
+                        : "border-line bg-bg text-text hover:border-muted",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-text">Card theme</legend>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { key: "light", label: "Light" },
+                    { key: "dark", label: "Dark" },
+                    { key: "accent", label: "Accent" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={cardTheme === item.key}
+                    onClick={() => setCardTheme(item.key)}
+                    className={cn(
+                      "min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors",
+                      cardTheme === item.key
+                        ? "border-transparent bg-solid text-on-solid"
+                        : "border-line bg-bg text-text hover:border-muted",
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="flex items-center justify-between rounded-full border border-line bg-bg px-4 py-2.5">
+              <Label htmlFor="include-notes" className="text-sm font-medium text-text">
+                Include my notes
+              </Label>
+              <Switch
+                id="include-notes"
+                checked={includeNotes}
+                onCheckedChange={setIncludeNotes}
+              />
+            </div>
+
+            {/* Primary actions */}
+            <div className="flex flex-wrap gap-2.5 border-t border-line pt-5">
+              <Button type="button" onClick={() => void handleCopyLink()}>
+                <Copy size={16} aria-hidden="true" />
+                Copy link
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleDownloadPng()}
+              >
+                <Download size={16} aria-hidden="true" />
+                Download image
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                aria-expanded={showQr}
+                onClick={() => setShowQr((prev) => !prev)}
+              >
+                <QrCode size={16} aria-hidden="true" />
+                QR code
+              </Button>
+            </div>
+
+            {showQr ? (
+              <div className="flex flex-col items-center gap-3 rounded-[18px] border border-line bg-bg p-5">
+                <div className="rounded-[12px] bg-[var(--qr-surface)] p-3">
+                  <QRCodeSVG value={shareUrl} size={148} />
+                </div>
+                <p className="text-center type-small text-muted break-all">
+                  {shareUrl}
+                </p>
+              </div>
+            ) : null}
+
+            {/* Social destinations */}
+            <div className="space-y-2 border-t border-line pt-5">
+              <p className="type-small font-medium text-muted">Share directly</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  {
+                    label: "WhatsApp",
+                    href: `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+                  },
+                  {
+                    label: "Facebook",
+                    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+                  },
+                  {
+                    label: "X",
+                    href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
+                  },
+                  {
+                    label: "Telegram",
+                    href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`,
+                  },
+                ].map((dest) => (
+                  <a
+                    key={dest.label}
+                    href={dest.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-bg px-4 text-sm font-medium text-text transition-colors hover:border-text"
+                  >
+                    {dest.label === "Telegram" ? (
+                      <Send size={14} aria-hidden="true" />
+                    ) : (
+                      <ExternalLink size={14} aria-hidden="true" />
+                    )}
+                    {dest.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Live preview stage */}
+          <div className="flex min-h-[520px] flex-col items-center justify-center rounded-[24px] border border-line bg-surface/60 p-5 sm:p-8 lg:sticky lg:top-[100px]">
+            <div
+              className={cn(
+                previewThemeClass,
+                cardAspectClass,
+                "flex w-full flex-col justify-between overflow-hidden rounded-[24px] border transition-all duration-300",
+                format === "16:9" ? "p-5" : "p-6",
+              )}
+              aria-label="Live share card preview"
+            >
+              <div className="shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 type-small font-semibold">
+                    <Share2 size={13} aria-hidden="true" />
+                    {APP_NAME}
+                  </span>
+                  <span className="text-xl leading-none" aria-hidden="true">
+                    {selectedList.emoji}
+                  </span>
+                </div>
+
+                <h2
+                  className={cn(
+                    "font-display leading-tight",
+                    format === "16:9"
+                      ? "mt-2 text-2xl sm:text-3xl"
+                      : "mt-3 text-3xl sm:text-4xl",
+                  )}
+                >
+                  {selectedList.name}
+                </h2>
+                <p
+                  className={cn(
+                    "mt-1 type-small",
+                    cardTheme === "accent" ? "opacity-85" : "text-muted",
+                  )}
+                >
+                  {pluralize(titles.length, "title")} · {coverage.percent}%
+                  watched · {formatRuntime(coverage.remainingMinutes)} left
+                </p>
+              </div>
+
+              <div className="my-4 flex min-h-0 flex-1 flex-col justify-center">
+                {template === "grid" ? (
+                  <div
+                    className={cn(
+                      "grid h-full min-h-0 w-full gap-2.5",
+                      format === "16:9"
+                        ? "grid-cols-4 grid-rows-1"
+                        : "grid-cols-2 grid-rows-2",
+                    )}
+                  >
+                    {titles.slice(0, 4).map((title) => (
+                      <div
+                        key={title.id}
+                        className={cn(
+                          posterClassName(title.art),
+                          "min-h-0 h-full w-full rounded-[12px]",
+                        )}
+                      >
+                        <div className="poster-gradient-scrim absolute inset-x-0 bottom-0 p-2 pt-8">
+                          <p className="truncate font-display text-xs sm:text-sm">
+                            {title.name}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : template === "ranking" ? (
+                  <ol
+                    className={cn(
+                      "flex min-h-0 flex-col justify-center",
+                      format === "16:9" ? "gap-1.5" : "gap-2",
+                    )}
+                  >
+                    {titles.slice(0, format === "16:9" ? 3 : 5).map((title, idx) => (
+                      <li
+                        key={title.id}
+                        className={cn(
+                          "flex items-center gap-3 rounded-[12px] border px-3",
+                          format === "16:9" ? "py-1.5" : "py-2",
+                          cardTheme === "accent"
+                            ? "border-current/25"
+                            : "border-line bg-surface",
+                        )}
+                      >
+                        <span className="w-6 shrink-0 font-display text-base tabular-nums sm:text-lg">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <div
+                          className={cn(
+                            posterClassName(title.art),
+                            format === "16:9"
+                              ? "h-7 w-5 shrink-0 rounded-[4px]"
+                              : "h-9 w-7 shrink-0 rounded-[6px]",
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 truncate text-sm font-semibold">
+                          {title.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <div className="flex flex-col justify-center py-2">
+                    <p
+                      className={cn(
+                        "font-display leading-none tabular-nums",
+                        format === "16:9"
+                          ? "text-5xl sm:text-6xl"
+                          : "text-6xl sm:text-7xl",
+                      )}
+                    >
+                      {formatHours(totalMinutes)}h
+                    </p>
+                    <p
+                      className={cn(
+                        "mt-2 text-sm font-medium sm:text-base",
+                        cardTheme === "accent" ? "opacity-90" : "text-muted",
+                      )}
+                    >
+                      logged across {snapshot.watchlists.length} lists ·{" "}
+                      {streak}-day streak alive
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0">
+                {shareNotes.length > 0 ? (
+                  <div
+                    className={cn(
+                      "space-y-1 border-t pt-2.5",
+                      cardTheme === "accent" ? "border-current/25" : "border-line",
+                    )}
+                  >
+                    {shareNotes.map((note) => (
+                      <p key={note.id} className="line-clamp-2 text-[12px] opacity-90">
+                        “{note.body}”
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <p
+                    className={cn(
+                      "type-small",
+                      cardTheme === "accent" ? "opacity-80" : "text-muted",
+                    )}
+                  >
+                    {includeNotes
+                      ? "No non-spoiler notes attached to this list."
+                      : "Notes excluded"}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function ShareView() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ShareInner />
+    </Suspense>
+  );
+}

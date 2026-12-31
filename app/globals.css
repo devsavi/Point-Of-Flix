@@ -1,0 +1,584 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Point Of Flix design tokens.
+ * Exact hex values from the specification table.
+ * All text/background pairs checked for WCAG AA contrast (>= 4.5:1 normal, >= 3:1 large).
+ */
+:root,
+.theme-light {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --surface: #f0f0f1;
+  --tint: #fcdadb;
+  --text: #0a0a0a;
+  --muted: #66666c;
+  --tint-muted: #4f4143;
+  --line: #e2e2e5;
+  --accent: #7f45d8;
+  --on-accent: #ffffff;
+  --solid: #0a0a0a;
+  --on-solid: #ffffff;
+
+  /* Semantic status tokens (always paired with text + icon) */
+  --status-ahead: #146c43;
+  --status-ahead-bg: #e6f4ec;
+  --status-behind: #9a3412;
+  --status-behind-bg: #ffedd5;
+  --status-track: #5b2fb3;
+  --status-track-bg: #f1eafc;
+  --status-danger: #b42318;
+  --status-danger-bg: #fee4e2;
+
+  /* Inverted footer */
+  --footer-bg: #0a0a0a;
+  --footer-fg: #f5f4f6;
+  --footer-muted: #a9a8b1;
+  --footer-line: #2c2c31;
+
+  /* Overlay scrims */
+  --scrim: rgba(10, 10, 10, 0.56);
+  --poster-ink: #ffffff;
+  --poster-ink-soft: rgba(255, 255, 255, 0.82);
+  --poster-scrim: rgba(10, 10, 14, 0.72);
+  --poster-hero-scrim: rgba(16, 12, 22, 0.82);
+  --poster-badge-bg: rgba(255, 255, 255, 0.92);
+  --poster-badge-ink: #0a0a0a;
+  --poster-cta-bg: #ffffff;
+  --poster-cta-ink: #0a0a0a;
+  --poster-progress-track: rgba(255, 255, 255, 0.34);
+  --poster-progress-fill: #ffffff;
+
+  /* Share export & QR code static print tokens */
+  --qr-surface: #ffffff;
+  --share-light-bg: #ffffff;
+  --share-light-fg: #0a0a0a;
+  --share-light-muted: #66666c;
+  --share-dark-bg: #0c0c0e;
+  --share-dark-fg: #f5f4f6;
+  --share-dark-muted: #a2a1a9;
+
+  /* List color swatches */
+  --swatch-violet: #7f45d8;
+  --swatch-rose: #c93b6b;
+  --swatch-indigo: #3651d1;
+  --swatch-amber: #b45309;
+  --swatch-emerald: #137a55;
+  --swatch-slate: #475569;
+
+  /* Editorial poster palette (supplies color while chrome stays calm) */
+  --art-noir-a: #1a1b2e;
+  --art-noir-b: #4f3a88;
+  --art-noir-c: #d97c8c;
+  --art-dusk-a: #2c1638;
+  --art-dusk-b: #9e3d5b;
+  --art-dusk-c: #f2b483;
+  --art-sea-a: #0f2c3f;
+  --art-sea-b: #1e6f8c;
+  --art-sea-c: #84d6cf;
+  --art-amber-a: #3b2314;
+  --art-amber-b: #c76424;
+  --art-amber-c: #f7c97e;
+  --art-sage-a: #172e24;
+  --art-sage-b: #2f7057;
+  --art-sage-c: #b9de9a;
+  --art-cobalt-a: #111b44;
+  --art-cobalt-b: #2c52c9;
+  --art-cobalt-c: #8ab4ff;
+  --art-crimson-a: #2f0d14;
+  --art-crimson-b: #a3263a;
+  --art-crimson-c: #f29ca8;
+  --art-ochre-a: #2b2416;
+  --art-ochre-b: #9c7a1f;
+  --art-ochre-c: #f5e29e;
+  --art-plum-a: #2d1846;
+  --art-plum-b: #5c3387;
+  --art-plum-c: #f1bfd3;
+  --art-clay-a: #311a18;
+  --art-clay-b: #a85642;
+  --art-clay-c: #f2c3b3;
+  --art-ice-a: #142230;
+  --art-ice-b: #417294;
+  --art-ice-c: #cfe6f7;
+  --art-ink-a: #15151a;
+  --art-ink-b: #3e3b4f;
+  --art-ink-c: #e5c6b0;
+
+  /* Typography & Radii */
+  --radius-feature: 24px;
+  --radius-card: 18px;
+  --radius-poster: 12px;
+  --radius-pill: 9999px;
+
+  /* Minimal hairline depth */
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.dark,
+.theme-dark {
+  color-scheme: dark;
+
+  --bg: #0c0c0e;
+  --surface: #17171a;
+  --tint: #3a2328;
+  --text: #f5f4f6;
+  --muted: #a2a1a9;
+  --tint-muted: #d2c1c5;
+  --line: #2c2c31;
+  --accent: #a97cf2;
+  --on-accent: #0c0c0e;
+  --solid: #f5f4f6;
+  --on-solid: #0a0a0a;
+
+  /* Semantic status tokens */
+  --status-ahead: #6ee7a8;
+  --status-ahead-bg: #132c20;
+  --status-behind: #fdba74;
+  --status-behind-bg: #352012;
+  --status-track: #cfb1fa;
+  --status-track-bg: #261b3a;
+  --status-danger: #fda29b;
+  --status-danger-bg: #3a1917;
+
+  /* Inverted footer in dark theme uses --surface */
+  --footer-bg: #17171a;
+  --footer-fg: #f5f4f6;
+  --footer-muted: #a2a1a9;
+  --footer-line: #2c2c31;
+
+  --scrim: rgba(0, 0, 0, 0.72);
+  --poster-badge-bg: rgba(12, 12, 14, 0.88);
+  --poster-badge-ink: #f5f4f6;
+
+  --swatch-violet: #a97cf2;
+  --swatch-rose: #f082a5;
+  --swatch-indigo: #8ca4ff;
+  --swatch-amber: #f5b36b;
+  --swatch-emerald: #63d4a4;
+  --swatch-slate: #a3b1c6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-tint: var(--tint);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-tint-muted: var(--tint-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-footer-bg: var(--footer-bg);
+  --color-footer-fg: var(--footer-fg);
+  --color-footer-muted: var(--footer-muted);
+  --color-footer-line: var(--footer-line);
+
+  --color-status-ahead: var(--status-ahead);
+  --color-status-ahead-bg: var(--status-ahead-bg);
+  --color-status-behind: var(--status-behind);
+  --color-status-behind-bg: var(--status-behind-bg);
+  --color-status-track: var(--status-track);
+  --color-status-track-bg: var(--status-track-bg);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-bg: var(--status-danger-bg);
+
+  --font-display: var(--font-gloock), "Gloock", Georgia, serif;
+  --font-body: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  /* Prevent Radix scroll-lock from shifting page or sticky header left */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Minimal scrollbars across the site */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--line);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted);
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+@layer components {
+/* Layout & typographic scale helpers */
+.container-reel {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 768px) {
+  .container-reel {
+    padding-inline: 32px;
+  }
+}
+
+.section-gap {
+  margin-top: 56px;
+}
+
+@media (min-width: 768px) {
+  .section-gap {
+    margin-top: 96px;
+  }
+}
+
+.type-hero {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  font-weight: 400;
+}
+
+.type-section {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+}
+
+.type-small {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Marquee continuous motion (pauses on hover, respects reduced motion) */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee-track--reverse {
+  animation: marquee-scroll 38s linear infinite reverse;
+}
+
+.marquee-band:hover .marquee-track,
+.marquee-band:hover .marquee-track--reverse {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .marquee-track--reverse {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Semantic list color accents */
+.list-swatch-violet {
+  background-color: var(--swatch-violet);
+}
+.list-swatch-rose {
+  background-color: var(--swatch-rose);
+}
+.list-swatch-indigo {
+  background-color: var(--swatch-indigo);
+}
+.list-swatch-amber {
+  background-color: var(--swatch-amber);
+}
+.list-swatch-emerald {
+  background-color: var(--swatch-emerald);
+}
+.list-swatch-slate {
+  background-color: var(--swatch-slate);
+}
+
+/* Original editorial CSS poster artwork */
+.poster-art {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--pa);
+  background-image:
+    radial-gradient(circle at 76% 24%, color-mix(in srgb, var(--pc) 82%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 18% 82%, color-mix(in srgb, var(--pb) 90%, transparent) 0%, transparent 62%),
+    linear-gradient(155deg, var(--pa) 0%, var(--pb) 58%, color-mix(in srgb, var(--pa) 88%, var(--pc)) 100%);
+}
+
+.poster-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+.poster-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--poster-ink) 12%, transparent) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.16;
+}
+
+/* Keep direct children above ::before/::after without overriding absolute positioning */
+.poster-art > * {
+  z-index: 1;
+}
+
+/* Motif geometries */
+.poster-motif-eclipse::before {
+  background:
+    radial-gradient(circle at 50% 42%, var(--pc) 0%, var(--pc) 22%, transparent 23%),
+    radial-gradient(circle at 56% 39%, var(--pa) 0%, var(--pa) 19%, transparent 20%);
+  opacity: 0.88;
+}
+
+.poster-motif-horizon::before {
+  background:
+    linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--pc) 65%, transparent) 48%, color-mix(in srgb, var(--pc) 65%, transparent) 50%, var(--pa) 50%, var(--pa) 100%),
+    radial-gradient(circle at 50% 48%, var(--pc) 0%, transparent 32%);
+  opacity: 0.72;
+}
+
+.poster-motif-prism::before {
+  background:
+    linear-gradient(128deg, transparent 0%, transparent 32%, color-mix(in srgb, var(--pc) 55%, transparent) 32%, color-mix(in srgb, var(--pc) 55%, transparent) 48%, transparent 48%),
+    linear-gradient(-42deg, transparent 0%, transparent 56%, color-mix(in srgb, var(--pb) 75%, var(--pc)) 56%, transparent 72%);
+  opacity: 0.68;
+}
+
+.poster-motif-arch::before {
+  background:
+    radial-gradient(ellipse 46% 62% at 50% 72%, var(--pc) 0%, var(--pc) 42%, transparent 43%),
+    radial-gradient(ellipse 30% 44% at 50% 76%, var(--pa) 0%, var(--pa) 45%, transparent 46%);
+  opacity: 0.62;
+}
+
+.poster-motif-stripes::before {
+  background:
+    repeating-linear-gradient(
+      115deg,
+      transparent 0px,
+      transparent 16px,
+      color-mix(in srgb, var(--pc) 36%, transparent) 16px,
+      color-mix(in srgb, var(--pc) 36%, transparent) 22px
+    );
+  opacity: 0.55;
+}
+
+.poster-motif-orbit::before {
+  background:
+    radial-gradient(circle at 50% 42%, transparent 24%, color-mix(in srgb, var(--pc) 55%, transparent) 24.5%, color-mix(in srgb, var(--pc) 55%, transparent) 26%, transparent 26.5%),
+    radial-gradient(circle at 50% 42%, transparent 36%, color-mix(in srgb, var(--poster-ink) 35%, transparent) 36.4%, color-mix(in srgb, var(--poster-ink) 35%, transparent) 37.2%, transparent 37.6%),
+    radial-gradient(circle at 72% 28%, var(--pc) 0%, var(--pc) 6%, transparent 6.5%);
+  opacity: 0.78;
+}
+
+.poster-motif-sunburst::before {
+  background: repeating-conic-gradient(
+    from -8deg at 28% 22%,
+    var(--pa) 0deg 8.5deg,
+    var(--pc) 8.5deg 18deg
+  );
+  opacity: 1;
+}
+
+.poster-motif-sunburst::after {
+  opacity: 0.06;
+}
+
+/* Poster palette bindings */
+.poster-pal-noir {
+  --pa: var(--art-noir-a);
+  --pb: var(--art-noir-b);
+  --pc: var(--art-noir-c);
+}
+.poster-pal-dusk {
+  --pa: var(--art-dusk-a);
+  --pb: var(--art-dusk-b);
+  --pc: var(--art-dusk-c);
+}
+.poster-pal-sea {
+  --pa: var(--art-sea-a);
+  --pb: var(--art-sea-b);
+  --pc: var(--art-sea-c);
+}
+.poster-pal-amber {
+  --pa: var(--art-amber-a);
+  --pb: var(--art-amber-b);
+  --pc: var(--art-amber-c);
+}
+.poster-pal-sage {
+  --pa: var(--art-sage-a);
+  --pb: var(--art-sage-b);
+  --pc: var(--art-sage-c);
+}
+.poster-pal-cobalt {
+  --pa: var(--art-cobalt-a);
+  --pb: var(--art-cobalt-b);
+  --pc: var(--art-cobalt-c);
+}
+.poster-pal-crimson {
+  --pa: var(--art-crimson-a);
+  --pb: var(--art-crimson-b);
+  --pc: var(--art-crimson-c);
+}
+.poster-pal-ochre {
+  --pa: var(--art-ochre-a);
+  --pb: var(--art-ochre-b);
+  --pc: var(--art-ochre-c);
+}
+.poster-pal-plum {
+  --pa: var(--art-plum-a);
+  --pb: var(--art-plum-b);
+  --pc: var(--art-plum-c);
+}
+.poster-pal-clay {
+  --pa: var(--art-clay-a);
+  --pb: var(--art-clay-b);
+  --pc: var(--art-clay-c);
+}
+.poster-pal-ice {
+  --pa: var(--art-ice-a);
+  --pb: var(--art-ice-b);
+  --pc: var(--art-ice-c);
+}
+.poster-pal-ink {
+  --pa: var(--art-ink-a);
+  --pb: var(--art-ink-b);
+  --pc: var(--art-ink-c);
+}
+
+/* Poster scrim & typography helpers (token-based) */
+.poster-gradient-scrim {
+  background-image: linear-gradient(
+    to top,
+    var(--poster-scrim) 0%,
+    color-mix(in srgb, var(--poster-scrim) 35%, transparent) 55%,
+    transparent 100%
+  );
+  color: var(--poster-ink);
+}
+
+.poster-hero-scrim {
+  background-image: linear-gradient(
+    to top,
+    var(--poster-hero-scrim) 0%,
+    color-mix(in srgb, var(--poster-hero-scrim) 72%, transparent) 44%,
+    color-mix(in srgb, var(--poster-hero-scrim) 24%, transparent) 78%,
+    transparent 100%
+  );
+  color: var(--poster-ink);
+}
+
+.poster-cta {
+  background-color: var(--poster-cta-bg);
+  color: var(--poster-cta-ink);
+}
+
+.poster-progress-track {
+  background-color: var(--poster-progress-track);
+}
+
+.poster-progress-fill {
+  background-color: var(--poster-progress-fill);
+}
+
+.poster-badge {
+  background-color: var(--poster-badge-bg);
+  color: var(--poster-badge-ink);
+}
+
+.poster-caption-soft {
+  color: var(--poster-ink-soft);
+}
+
+/* Bottom sheet safe area */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Spoiler blur */
+.spoiler-blurred {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 220ms ease-out;
+}
+.spoiler-revealed {
+  filter: none;
+  transition: filter 220ms ease-out;
+}
+}
