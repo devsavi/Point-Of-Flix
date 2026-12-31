@@ -151,6 +151,43 @@ export interface Note {
   episode_ref?: string;
 }
 
+export type MilestoneTier = "bronze" | "silver" | "gold";
+export type MilestoneKind = "badge" | "trophy" | "bonus";
+export type MilestoneCategory =
+  | "watching"
+  | "curation"
+  | "planning"
+  | "discovery"
+  | "trophies"
+  | "bonus";
+export type MilestoneAssetGroup = "badges" | "trophies" | "bonus";
+
+export interface MilestoneTierSpec {
+  tier: MilestoneTier;
+  level: 1 | 2 | 3;
+  target: number;
+  label: string;
+}
+
+export interface MilestoneProgress {
+  id: string;
+  slug: string;
+  assetGroup: MilestoneAssetGroup;
+  name: string;
+  description: string;
+  kind: MilestoneKind;
+  category: MilestoneCategory;
+  unit: string;
+  current: number;
+  tiers: [MilestoneTierSpec, MilestoneTierSpec, MilestoneTierSpec];
+  earnedTier: MilestoneTier | null;
+  earnedLevel: 0 | 1 | 2 | 3;
+  nextTier: MilestoneTierSpec | null;
+  progressToNext: number;
+  maxed: boolean;
+  detailHint?: string;
+}
+
 export interface Milestone {
   id: string;
   title: string;

@@ -29,6 +29,11 @@ export const metadata: Metadata = {
   },
   description:
     "Keep multiple movie and TV watchlists, track episodes, set deadlines, measure coverage, and share your progress.",
+  icons: {
+    icon: [{ url: "/app-icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/app-icon.svg"],
+    apple: ["/app-icon.svg"],
+  },
 };
 
 export const viewport: Viewport = {

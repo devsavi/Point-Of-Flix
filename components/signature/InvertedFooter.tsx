@@ -37,7 +37,15 @@ export function InvertedFooter({
       <div className="container-reel pb-24 pt-16 md:pb-12">
         <div className="grid gap-10 md:grid-cols-[1.35fr_1fr]">
           <div>
-            <p className="font-display text-4xl leading-none">{APP_NAME}</p>
+            <p className="font-display text-4xl leading-none">
+              <span className="inline-flex items-baseline">
+                <span>{APP_NAME}</span>
+                <span
+                  aria-hidden="true"
+                  className="ml-[0.08em] inline-block h-[0.28em] w-[0.28em] rounded-full bg-footer-fg"
+                />
+              </span>
+            </p>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-footer-muted">
               One calm place for every movie and series you plan to watch —
               lists, episodes, deadlines, coverage, and shareable milestones.

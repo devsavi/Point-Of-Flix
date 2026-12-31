@@ -1,16 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  Award,
-  Calendar,
-  Clock,
-  Film,
-  Flame,
-  Layers,
-  Sparkles,
-  Tv,
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Share2 } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -21,11 +12,12 @@ import {
   YAxis,
 } from "recharts";
 import { ErrorState, PageSkeleton } from "@/components/shell/LibraryStates";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { MilestonesSection } from "@/features/stats/MilestonesSection";
+import { StatsShareDialog } from "@/features/stats/StatsShareDialog";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import { getMilestoneProgressList } from "@/lib/library/milestones";
 import {
-  getComputedMilestones,
   getGenreBreakdown,
   getHoursByMonth,
   getTitleProgress,
@@ -33,22 +25,11 @@ import {
   getTotalWatchedMinutes,
   getWatchStreakDays,
 } from "@/lib/library/selectors";
-import type { Milestone } from "@/lib/library/types";
 import { cn, formatHours, formatRuntime } from "@/lib/utils";
-
-const MILESTONE_ICONS: Record<Milestone["icon"], typeof Award> = {
-  film: Film,
-  tv: Tv,
-  flame: Flame,
-  clock: Clock,
-  layers: Layers,
-  sparkles: Sparkles,
-  award: Award,
-  calendar: Calendar,
-};
 
 export function StatsView() {
   const { snapshot, loading, error, reload } = useLibrary();
+  const [shareOpen, setShareOpen] = useState(false);
 
   const data = useMemo(() => {
     if (!snapshot) return null;
@@ -70,7 +51,7 @@ export function StatsView() {
       monthly: getHoursByMonth(snapshot),
       genres: getGenreBreakdown(snapshot),
       actors: getTopActors(snapshot),
-      milestones: getComputedMilestones(snapshot),
+      milestones: getMilestoneProgressList(snapshot),
     };
   }, [snapshot]);
 
@@ -86,17 +67,20 @@ export function StatsView() {
     );
   }
 
-  const earnedBadges = data.milestones.filter((m) => Boolean(m.earned_at));
-  const lockedBadges = data.milestones.filter((m) => !m.earned_at);
-
   return (
     <div className="container-reel py-10 md:py-14">
-      <header className="max-w-2xl">
-        <h1 className="type-section text-text">Stats & milestones</h1>
-        <p className="mt-3 text-base text-muted">
-          A calm look at how your watching adds up across months, genres, cast
-          members, and earned badges.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="type-section text-text">Stats &amp; milestones</h1>
+          <p className="mt-3 text-base text-muted">
+            A calm look at how your watching adds up across months, genres, cast
+            members, and earned badges.
+          </p>
+        </div>
+        <Button type="button" onClick={() => setShareOpen(true)}>
+          <Share2 size={16} aria-hidden="true" />
+          Share progress
+        </Button>
       </header>
 
       {/* Large numbers row */}
@@ -254,95 +238,21 @@ export function StatsView() {
         )}
       </section>
 
-      {/* Badges: earned & locked */}
-      <section className="section-gap">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-section text-text">Milestones</h2>
-          <Badge variant="surface">
-            {earnedBadges.length} earned · {lockedBadges.length} locked
-          </Badge>
-        </div>
+      {/* Tiered Badges & Trophies using public/ms SVG artwork */}
+      <MilestonesSection milestones={data.milestones} />
 
-        <div className="mt-8 space-y-8">
-          <div>
-            <h3 className="text-sm font-semibold text-text">Earned badges</h3>
-            {earnedBadges.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">
-                No badges earned yet. Start watching or create a list to unlock
-                your first milestone.
-              </p>
-            ) : (
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {earnedBadges.map((m) => {
-                  const Icon = MILESTONE_ICONS[m.icon];
-                  return (
-                    <article
-                      key={m.id}
-                      className="flex flex-col justify-between rounded-[24px] bg-tint p-5 text-text"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="grid h-11 w-11 place-items-center rounded-full bg-bg text-accent">
-                          <Icon size={20} aria-hidden="true" />
-                        </span>
-                        <Badge variant="ahead">Earned</Badge>
-                      </div>
-                      <div className="mt-5">
-                        <h4 className="font-display text-2xl leading-tight">
-                          {m.title}
-                        </h4>
-                        <p className="mt-1 type-small text-tint-muted">
-                          {m.description}
-                        </p>
-                      </div>
-                      <p className="mt-4 type-small font-semibold tabular-nums text-text">
-                        {m.current}/{m.target} {m.unit}
-                      </p>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-muted">Locked badges</h3>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {lockedBadges.map((m) => {
-                const Icon = MILESTONE_ICONS[m.icon];
-                const pct = Math.min(100, Math.round((m.current / m.target) * 100));
-                return (
-                  <article
-                    key={m.id}
-                    className="flex flex-col justify-between rounded-[24px] border border-dashed border-line bg-surface p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="grid h-11 w-11 place-items-center rounded-full border border-line bg-bg text-muted">
-                        <Icon size={20} aria-hidden="true" />
-                      </span>
-                      <Badge variant="outline">Locked</Badge>
-                    </div>
-                    <div className="mt-5">
-                      <h4 className="font-display text-2xl leading-tight text-text">
-                        {m.title}
-                      </h4>
-                      <p className="mt-1 type-small text-muted">{m.description}</p>
-                    </div>
-                    <div className="mt-4 space-y-1.5">
-                      <div className="flex justify-between type-small tabular-nums text-muted">
-                        <span>
-                          {m.current}/{m.target} {m.unit}
-                        </span>
-                        <span>{pct}%</span>
-                      </div>
-                      <Progress value={pct} />
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
+      <StatsShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        stats={{
+          totalMinutes: data.totalMinutes,
+          completedMovies: data.completedMovies,
+          watchedEpisodes: data.watchedEpisodes,
+          streak: data.streak,
+          genres: data.genres,
+          milestones: data.milestones,
+        }}
+      />
     </div>
   );
 }

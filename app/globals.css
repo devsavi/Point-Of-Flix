@@ -36,6 +36,17 @@
   --status-due: #854d0e;
   --status-due-bg: #fef9c3;
 
+  /* Milestone tier tokens (matched to public/ms/light SVGs) */
+  --tier-bronze: #a65f2b;
+  --tier-bronze-bg: #f7e9de;
+  --tier-bronze-ring: color-mix(in srgb, #a65f2b 32%, transparent);
+  --tier-silver: #525f6c;
+  --tier-silver-bg: #e8ecf0;
+  --tier-silver-ring: color-mix(in srgb, #687582 32%, transparent);
+  --tier-gold: #8d6400;
+  --tier-gold-bg: #fbf0cc;
+  --tier-gold-ring: color-mix(in srgb, #a87800 38%, transparent);
+
   /* Inverted footer */
   --footer-bg: #0a0a0a;
   --footer-fg: #f5f4f6;
@@ -152,6 +163,17 @@
   --status-due: #eab308;
   --status-due-bg: #352b08;
 
+  /* Milestone tier tokens (matched to public/ms/dark SVGs) */
+  --tier-bronze: #d89562;
+  --tier-bronze-bg: #2e2019;
+  --tier-bronze-ring: color-mix(in srgb, #d89562 36%, transparent);
+  --tier-silver: #bfc8d2;
+  --tier-silver-bg: #23272d;
+  --tier-silver-ring: color-mix(in srgb, #bfc8d2 34%, transparent);
+  --tier-gold: #ebc153;
+  --tier-gold-bg: #2f2813;
+  --tier-gold-ring: color-mix(in srgb, #ebc153 40%, transparent);
+
   /* Inverted footer in dark theme uses --surface */
   --footer-bg: #17171a;
   --footer-fg: #f5f4f6;
@@ -202,6 +224,13 @@
   --color-status-danger-bg: var(--status-danger-bg);
   --color-status-due: var(--status-due);
   --color-status-due-bg: var(--status-due-bg);
+
+  --color-tier-bronze: var(--tier-bronze);
+  --color-tier-bronze-bg: var(--tier-bronze-bg);
+  --color-tier-silver: var(--tier-silver);
+  --color-tier-silver-bg: var(--tier-silver-bg);
+  --color-tier-gold: var(--tier-gold);
+  --color-tier-gold-bg: var(--tier-gold-bg);
 
   --font-display: var(--font-gloock), "Gloock", Georgia, serif;
   --font-body: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
