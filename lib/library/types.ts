@@ -29,7 +29,11 @@ export type ListColorKey =
   | "indigo"
   | "amber"
   | "emerald"
-  | "slate";
+  | "slate"
+  | "teal"
+  | "sky"
+  | "crimson"
+  | "olive";
 
 export interface PosterArt {
   palette: PosterPalette;
@@ -41,6 +45,7 @@ export interface CastMember {
   id: string;
   name: string;
   character: string;
+  profile_path?: string | null;
 }
 
 export interface Episode {
@@ -82,6 +87,7 @@ export interface Title {
   director_or_creator: string;
   poster_path: string | null;
   backdrop_path: string | null;
+  gallery_images?: string[];
   art: PosterArt;
   cast: CastMember[];
   seasons?: Season[];
@@ -235,6 +241,9 @@ export interface LibraryRepo {
   createNote(input: CreateNoteInput): Promise<Note>;
   deleteNote(id: string): Promise<void>;
   saveSharedListCopy(name: string, description: string, color: ListColorKey, emoji: string, titleIds: string[]): Promise<Watchlist>;
+  upsertTitle(title: Title): Promise<Title>;
+  upsertTitles(titles: Title[]): Promise<void>;
+  replaceSnapshot(snapshot: LibrarySnapshot): Promise<LibrarySnapshot>;
   exportData(): Promise<string>;
   importData(json: string): Promise<LibrarySnapshot>;
   resetData(): Promise<LibrarySnapshot>;

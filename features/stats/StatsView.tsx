@@ -184,24 +184,30 @@ export function StatsView() {
             Weighted by logged watch time
           </p>
 
-          <ul className="mt-6 space-y-4">
-            {data.genres.map((item) => (
-              <li key={item.genre} className="space-y-1.5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-text">{item.genre}</span>
-                  <span className="type-small tabular-nums text-muted">
-                    {item.hours}h
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
-                  <div
-                    className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
-                    style={{ width: `${item.percent}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+          {data.genres.length === 0 ? (
+            <p className="mt-6 text-sm text-muted">
+              Log a movie or episode to see your genre breakdown.
+            </p>
+          ) : (
+            <ul className="mt-6 space-y-4">
+              {data.genres.map((item) => (
+                <li key={item.genre} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-text">{item.genre}</span>
+                    <span className="type-small tabular-nums text-muted">
+                      {item.hours}h
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
+                    <div
+                      className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out"
+                      style={{ width: `${item.percent}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
@@ -212,34 +218,40 @@ export function StatsView() {
           <span className="type-small text-muted">Ranked by minutes watched</span>
         </div>
 
-        <ol className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {data.actors.map((actor, idx) => (
-            <li
-              key={actor.id}
-              className="flex items-center gap-4 rounded-[18px] border border-line bg-surface px-4 py-3.5"
-            >
-              <span className="w-7 shrink-0 font-display text-xl tabular-nums text-muted">
-                {String(idx + 1).padStart(2, "0")}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-text">
-                  {actor.name}
-                </p>
-                <p className="truncate type-small text-muted">
-                  {actor.roles.join(" · ")}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-sm font-semibold tabular-nums text-text">
-                  {formatRuntime(actor.minutesWatched)}
-                </p>
-                <p className="type-small tabular-nums text-muted">
-                  {actor.titlesWatched} {actor.titlesWatched === 1 ? "title" : "titles"}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        {data.actors.length === 0 ? (
+          <p className="mt-6 text-sm text-muted">
+            Watch titles to see your most watched cast members.
+          </p>
+        ) : (
+          <ol className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {data.actors.map((actor, idx) => (
+              <li
+                key={actor.id}
+                className="flex items-center gap-4 rounded-[18px] border border-line bg-surface px-4 py-3.5"
+              >
+                <span className="w-7 shrink-0 font-display text-xl tabular-nums text-muted">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-text">
+                    {actor.name}
+                  </p>
+                  <p className="truncate type-small text-muted">
+                    {actor.roles.join(" · ")}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-sm font-semibold tabular-nums text-text">
+                    {formatRuntime(actor.minutesWatched)}
+                  </p>
+                  <p className="type-small tabular-nums text-muted">
+                    {actor.titlesWatched} {actor.titlesWatched === 1 ? "title" : "titles"}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       {/* Badges: earned & locked */}
@@ -254,35 +266,42 @@ export function StatsView() {
         <div className="mt-8 space-y-8">
           <div>
             <h3 className="text-sm font-semibold text-text">Earned badges</h3>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {earnedBadges.map((m) => {
-                const Icon = MILESTONE_ICONS[m.icon];
-                return (
-                  <article
-                    key={m.id}
-                    className="flex flex-col justify-between rounded-[24px] bg-tint p-5 text-text"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="grid h-11 w-11 place-items-center rounded-full bg-bg text-accent">
-                        <Icon size={20} aria-hidden="true" />
-                      </span>
-                      <Badge variant="ahead">Earned</Badge>
-                    </div>
-                    <div className="mt-5">
-                      <h4 className="font-display text-2xl leading-tight">
-                        {m.title}
-                      </h4>
-                      <p className="mt-1 type-small text-tint-muted">
-                        {m.description}
+            {earnedBadges.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">
+                No badges earned yet. Start watching or create a list to unlock
+                your first milestone.
+              </p>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {earnedBadges.map((m) => {
+                  const Icon = MILESTONE_ICONS[m.icon];
+                  return (
+                    <article
+                      key={m.id}
+                      className="flex flex-col justify-between rounded-[24px] bg-tint p-5 text-text"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="grid h-11 w-11 place-items-center rounded-full bg-bg text-accent">
+                          <Icon size={20} aria-hidden="true" />
+                        </span>
+                        <Badge variant="ahead">Earned</Badge>
+                      </div>
+                      <div className="mt-5">
+                        <h4 className="font-display text-2xl leading-tight">
+                          {m.title}
+                        </h4>
+                        <p className="mt-1 type-small text-tint-muted">
+                          {m.description}
+                        </p>
+                      </div>
+                      <p className="mt-4 type-small font-semibold tabular-nums text-text">
+                        {m.current}/{m.target} {m.unit}
                       </p>
-                    </div>
-                    <p className="mt-4 type-small font-semibold tabular-nums text-text">
-                      {m.current}/{m.target} {m.unit}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div>

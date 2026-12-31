@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   CalendarClock,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   EyeOff,
@@ -23,6 +25,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -30,9 +37,12 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AddToListPopover } from "@/features/discover/AddToListPopover";
+import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { PlanDialog } from "@/features/planner/PlanDialog";
-import { posterClassName } from "@/lib/library/art";
+import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import type { CastMember, Title } from "@/lib/library/types";
+import { getTmdbBackdropUrl, getTmdbProfileUrl } from "@/lib/tmdb/images";
 import {
   getListTitlesContaining,
   getTitleProgress,
@@ -44,6 +54,42 @@ import {
   formatRuntime,
   pluralize,
 } from "@/lib/utils";
+
+function CastAvatar({ member }: { member: CastMember }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const profileUrl = getTmdbProfileUrl(member.profile_path, "w185");
+  const initials = member.name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [profileUrl]);
+
+  if (profileUrl && !imgFailed) {
+    return (
+      <img
+        src={profileUrl}
+        alt={member.name}
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className="h-20 w-20 shrink-0 rounded-[12px] border border-line bg-bg object-cover object-top"
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="grid h-20 w-20 shrink-0 place-items-center rounded-[12px] border border-line bg-tint font-display text-2xl text-text"
+    >
+      {initials}
+    </div>
+  );
+}
 
 export function TitleDetailView({
   id,
@@ -63,6 +109,7 @@ export function TitleDetailView({
     markMovieWatched,
     createNote,
     deleteNote,
+    upsertTitle,
   } = useLibrary();
 
   const [selectedSeason, setSelectedSeason] = useState(1);
@@ -71,13 +118,66 @@ export function TitleDetailView({
   const [noteSpoiler, setNoteSpoiler] = useState(false);
   const [revealedNotes, setRevealedNotes] = useState<Set<string>>(new Set());
   const [planOpen, setPlanOpen] = useState(false);
+  const [fetchingDetail, setFetchingDetail] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
+  const [isDraggingGallery, setIsDraggingGallery] = useState(false);
+  const galleryScrollRef = useRef<HTMLDivElement | null>(null);
+  const galleryDragRef = useRef({
+    isDown: false,
+    startX: 0,
+    startScrollLeft: 0,
+    dragged: false,
+  });
 
   const title = useMemo(() => {
     if (!snapshot) return null;
     return snapshot.titles.find((t) => t.id === id) ?? null;
   }, [snapshot, id]);
 
-  if (loading) return <PageSkeleton />;
+  useEffect(() => {
+    if (loading || !snapshot) return;
+    const match = id.match(/^tmdb-(movie|tv)-(\d+)$/);
+    if (!match) return;
+
+    const mediaType = match[1] as "movie" | "tv";
+    const tmdbId = Number(match[2]);
+    if (!Number.isInteger(tmdbId) || tmdbId <= 0) return;
+
+    const needsEpisodes =
+      mediaType === "tv" &&
+      (!title ||
+        !title.seasons ||
+        title.seasons.every((s) => s.episodes.length === 0));
+    const needsCastProfiles =
+      Boolean(title) &&
+      title!.cast.length > 0 &&
+      title!.cast.some((member) => member.profile_path === undefined);
+    const needsGallery = Boolean(title) && title!.gallery_images === undefined;
+    const needsDetails =
+      !title || title.cast.length === 0 || needsCastProfiles || needsGallery;
+    if (!needsEpisodes && !needsDetails) return;
+
+    let cancelled = false;
+    setFetchingDetail(true);
+    fetch(`/api/tmdb/title/${mediaType}/${tmdbId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(async (data: { title?: Title } | null) => {
+        if (cancelled || !data?.title) return;
+        await upsertTitle(data.title);
+      })
+      .catch(() => {
+        // Keep existing data or empty state if TMDB detail fetch fails
+      })
+      .finally(() => {
+        if (!cancelled) setFetchingDetail(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, loading, snapshot, title, upsertTitle]);
+
+  if (loading || (!title && fetchingDetail)) return <PageSkeleton />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">
@@ -141,6 +241,12 @@ export function TitleDetailView({
   };
 
   const isMovie = title.type === "movie";
+  const galleryImages = (title.gallery_images ?? [])
+    .map((path) => ({
+      thumb: getTmdbBackdropUrl(path, "w780"),
+      full: getTmdbBackdropUrl(path, "w1280"),
+    }))
+    .filter((img): img is { thumb: string; full: string } => Boolean(img.thumb && img.full));
 
   return (
     <div className="container-reel py-8 md:py-12">
@@ -164,7 +270,7 @@ export function TitleDetailView({
               </Badge>
               <Badge variant="outline">{title.status}</Badge>
               {title.genres.map((genre) => (
-                <Badge key={genre} variant="tint">
+                <Badge key={genre} variant="accent">
                   {genre}
                 </Badge>
               ))}
@@ -173,13 +279,15 @@ export function TitleDetailView({
             <h1 className="mt-5 font-display text-[clamp(2.6rem,6vw,4.75rem)] leading-[0.98] text-text">
               {title.name}
             </h1>
-            <p className="mt-3 text-lg text-muted">{title.tagline}</p>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">
+              {title.overview}
+            </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-text">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Star
                   size={15}
-                  className="fill-accent text-accent"
+                  className="fill-star text-star"
                   aria-hidden="true"
                 />
                 <span className="tabular-nums">{title.rating.toFixed(1)}</span>
@@ -195,7 +303,7 @@ export function TitleDetailView({
               <span className="text-muted">
                 {isMovie ? "Directed by" : "Created by"}{" "}
                 <strong className="font-medium text-text">
-                  {title.director_or_creator}
+                  {title.director_or_creator?.trim() || "N/A"}
                 </strong>
               </span>
             </div>
@@ -285,18 +393,29 @@ export function TitleDetailView({
           </div>
         </div>
 
-        {/* Poster on solid --accent panel */}
-        <div className="flex items-center justify-center rounded-[24px] bg-accent p-8 sm:p-10">
+        {/* Poster on blurred image panel */}
+        <div className="relative flex items-center justify-center overflow-hidden rounded-[24px] bg-surface p-8 sm:p-10">
           <div
-            className={cn(
-              posterClassName(title.art),
-              "aspect-[2/3] w-full max-w-[300px] rounded-[16px]",
-            )}
-            role="img"
-            aria-label={`Poster artwork for ${title.name}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 scale-110 blur-2xl"
+          >
+            <PosterArtwork
+              title={title}
+              size="w342"
+              priority
+              className="h-full w-full"
+            />
+            <div className="absolute inset-0 bg-bg/25 dark:bg-bg/45" />
+          </div>
+          <PosterArtwork
+            title={title}
+            size="w780"
+            priority
+            className="relative z-10 aspect-[2/3] w-full max-w-[300px] rounded-[16px] shadow-2xl"
+            ariaLabel={`Poster artwork for ${title.name}`}
           >
             {title.art.eyebrow ? (
-              <span className="poster-caption-soft absolute left-4 top-4 text-xs font-medium">
+              <span className="poster-badge absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold">
                 {title.art.eyebrow}
               </span>
             ) : null}
@@ -304,9 +423,119 @@ export function TitleDetailView({
               <p className="font-display text-3xl leading-tight">{title.name}</p>
               <p className="poster-caption-soft mt-1 text-sm">{title.year}</p>
             </div>
-          </div>
+          </PosterArtwork>
         </div>
       </section>
+
+      {/* Image gallery */}
+      {galleryImages.length > 0 ? (
+        <section className="mt-12" aria-label="Image gallery">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div className="flex items-baseline gap-3">
+              <h2 className="font-display text-2xl text-text">Gallery</h2>
+              <span className="type-small tabular-nums text-muted">
+                {pluralize(galleryImages.length, "image")}
+              </span>
+            </div>
+            {galleryImages.length > 1 ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = galleryScrollRef.current;
+                    if (!el) return;
+                    const step = Math.max(300, Math.round(el.clientWidth * 0.75));
+                    el.scrollBy({ left: -step, behavior: "smooth" });
+                  }}
+                  aria-label="Previous gallery images"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-bg text-text transition-colors hover:bg-surface"
+                >
+                  <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = galleryScrollRef.current;
+                    if (!el) return;
+                    const step = Math.max(300, Math.round(el.clientWidth * 0.75));
+                    el.scrollBy({ left: step, behavior: "smooth" });
+                  }}
+                  aria-label="Next gallery images"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-bg text-text transition-colors hover:bg-surface"
+                >
+                  <ChevronRight size={18} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <div
+            ref={galleryScrollRef}
+            onMouseDown={(event) => {
+              const el = galleryScrollRef.current;
+              if (!el || event.button !== 0) return;
+              galleryDragRef.current = {
+                isDown: true,
+                startX: event.pageX,
+                startScrollLeft: el.scrollLeft,
+                dragged: false,
+              };
+              setIsDraggingGallery(true);
+            }}
+            onMouseMove={(event) => {
+              const el = galleryScrollRef.current;
+              const drag = galleryDragRef.current;
+              if (!el || !drag.isDown) return;
+              const delta = event.pageX - drag.startX;
+              if (Math.abs(delta) > 6) {
+                drag.dragged = true;
+              }
+              if (drag.dragged) {
+                event.preventDefault();
+                el.scrollLeft = drag.startScrollLeft - delta;
+              }
+            }}
+            onMouseUp={() => {
+              galleryDragRef.current.isDown = false;
+              setIsDraggingGallery(false);
+            }}
+            onMouseLeave={() => {
+              galleryDragRef.current.isDown = false;
+              setIsDraggingGallery(false);
+            }}
+            className={cn(
+              "-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0",
+              isDraggingGallery
+                ? "cursor-grabbing"
+                : "cursor-grab snap-x snap-mandatory",
+            )}
+          >
+            {galleryImages.map((img, idx) => (
+              <button
+                key={img.full}
+                type="button"
+                onClick={() => {
+                  if (galleryDragRef.current.dragged) {
+                    galleryDragRef.current.dragged = false;
+                    return;
+                  }
+                  setActiveImageIndex(idx);
+                }}
+                className="group relative aspect-video w-[85vw] max-w-[460px] shrink-0 snap-start overflow-hidden rounded-[18px] border border-line bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:w-[380px] lg:w-[440px]"
+                aria-label={`View gallery image ${idx + 1} of ${galleryImages.length} for ${title.name}`}
+              >
+                <img
+                  src={img.thumb}
+                  alt={`${title.name} still ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  className="pointer-events-none h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* Three large stats separated by hairlines */}
       <section
@@ -371,7 +600,11 @@ export function TitleDetailView({
                         href={`/lists/${list.id}`}
                         className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-text transition-colors hover:border-text"
                       >
-                        <span aria-hidden="true">{list.emoji}</span>
+                        <ListIcon
+                          icon={list.emoji}
+                          color={list.color}
+                          className="h-5 w-6"
+                        />
                         <span>{list.name}</span>
                       </Link>
                     ))}
@@ -553,34 +786,22 @@ export function TitleDetailView({
           {/* Cast */}
           <TabsContent value="cast">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {title.cast.map((member) => {
-                const initials = member.name
-                  .split(" ")
-                  .map((p) => p[0])
-                  .join("")
-                  .slice(0, 2);
-                return (
-                  <div
-                    key={member.id}
-                    className="flex items-center gap-4 rounded-[18px] border border-line bg-surface p-4"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-tint font-display text-lg text-text"
-                    >
-                      {initials}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-text">
-                        {member.name}
-                      </p>
-                      <p className="truncate type-small text-muted">
-                        as {member.character}
-                      </p>
-                    </div>
+              {title.cast.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center gap-4 rounded-[18px] border border-line bg-surface p-3"
+                >
+                  <CastAvatar member={member} />
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-text">
+                      {member.name}
+                    </p>
+                    <p className="truncate text-sm text-muted">
+                      as {member.character}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </TabsContent>
 
@@ -724,6 +945,63 @@ export function TitleDetailView({
         defaultTargetId={title.id}
         defaultLabel={`Finish ${title.name}`}
       />
+
+      <Dialog
+        open={activeImageIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setActiveImageIndex(null);
+        }}
+      >
+        <DialogContent className="max-w-5xl border-line bg-surface p-3 sm:p-4">
+          <DialogTitle className="sr-only">
+            {title.name} gallery image{" "}
+            {activeImageIndex !== null ? activeImageIndex + 1 : ""}
+          </DialogTitle>
+          {activeImageIndex !== null && galleryImages[activeImageIndex] ? (
+            <div className="space-y-3">
+              <div className="relative overflow-hidden rounded-[14px] bg-bg">
+                <img
+                  src={galleryImages[activeImageIndex]!.full}
+                  alt={`${title.name} still ${activeImageIndex + 1}`}
+                  className="max-h-[75vh] w-full object-contain"
+                />
+                {galleryImages.length > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous image"
+                      onClick={() =>
+                        setActiveImageIndex(
+                          (activeImageIndex - 1 + galleryImages.length) %
+                            galleryImages.length,
+                        )
+                      }
+                      className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg"
+                    >
+                      <ChevronLeft size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next image"
+                      onClick={() =>
+                        setActiveImageIndex(
+                          (activeImageIndex + 1) % galleryImages.length,
+                        )
+                      }
+                      className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg"
+                    >
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              <p className="text-center type-small tabular-nums text-muted">
+                {activeImageIndex + 1} / {galleryImages.length}
+              </p>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

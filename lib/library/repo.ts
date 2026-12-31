@@ -1,5 +1,8 @@
 import { APP_NAME } from "@/lib/brand";
-import { createSeedSnapshot } from "@/lib/library/mockData";
+import {
+  createEmptyUserSnapshot,
+  createSeedSnapshot,
+} from "@/lib/library/mockData";
 import type {
   CreateNoteInput,
   CreatePlanInput,
@@ -107,7 +110,7 @@ export class InMemoryLibraryRepo implements LibraryRepo {
       name: input.name.trim(),
       description: input.description.trim(),
       color: input.color,
-      emoji: input.emoji || "🎬",
+      emoji: input.emoji || "action",
       created_at: now,
       updated_at: now,
     };
@@ -356,6 +359,40 @@ export class InMemoryLibraryRepo implements LibraryRepo {
     return created;
   }
 
+  async upsertTitle(title: Title): Promise<Title> {
+    const idx = this.state.titles.findIndex((t) => t.id === title.id);
+    if (idx === -1) {
+      this.state.titles.push(clone(title));
+    } else {
+      this.state.titles[idx] = clone(title);
+    }
+    return clone(title);
+  }
+
+  async upsertTitles(titles: Title[]): Promise<void> {
+    for (const title of titles) {
+      const idx = this.state.titles.findIndex((t) => t.id === title.id);
+      if (idx === -1) {
+        this.state.titles.push(clone(title));
+      } else {
+        // Keep enriched version if the existing one already has seasons/cast
+        const existing = this.state.titles[idx]!;
+        const existingEpCount =
+          existing.seasons?.reduce((sum, s) => sum + s.episodes.length, 0) ?? 0;
+        const incomingEpCount =
+          title.seasons?.reduce((sum, s) => sum + s.episodes.length, 0) ?? 0;
+        if (incomingEpCount >= existingEpCount && title.cast.length >= existing.cast.length) {
+          this.state.titles[idx] = clone(title);
+        }
+      }
+    }
+  }
+
+  async replaceSnapshot(snapshot: LibrarySnapshot): Promise<LibrarySnapshot> {
+    this.state = clone(snapshot);
+    return clone(this.state);
+  }
+
   async exportData(): Promise<string> {
     this.state.exported_at = new Date().toISOString();
     return JSON.stringify(this.state, null, 2);
@@ -378,7 +415,7 @@ export class InMemoryLibraryRepo implements LibraryRepo {
   }
 
   async resetData(): Promise<LibrarySnapshot> {
-    this.state = clone(createSeedSnapshot());
+    this.state = clone(createEmptyUserSnapshot(this.state.titles));
     return clone(this.state);
   }
 

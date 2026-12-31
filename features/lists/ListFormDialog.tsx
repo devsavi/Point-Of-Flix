@@ -15,8 +15,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  DEFAULT_LIST_ICON,
+  LIST_ICON_OPTIONS,
+  ListIcon,
+  resolveListIconKey,
+} from "@/components/lists/ListIcon";
+import {
   LIST_COLOR_OPTIONS,
-  LIST_EMOJI_OPTIONS,
+  listAccentClassName,
   listSwatchClassName,
 } from "@/lib/library/art";
 import { useLibrary } from "@/lib/library/LibraryContext";
@@ -37,7 +43,7 @@ export function ListFormDialog({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState<ListColorKey>("violet");
-  const [emoji, setEmoji] = useState("🎬");
+  const [emoji, setEmoji] = useState<string>(DEFAULT_LIST_ICON);
 
   useEffect(() => {
     if (!open) return;
@@ -45,12 +51,12 @@ export function ListFormDialog({
       setName(editingList.name);
       setDescription(editingList.description);
       setColor(editingList.color);
-      setEmoji(editingList.emoji);
+      setEmoji(resolveListIconKey(editingList.emoji));
     } else {
       setName("");
       setDescription("");
       setColor("violet");
-      setEmoji("🎬");
+      setEmoji(DEFAULT_LIST_ICON);
     }
   }, [open, editingList]);
 
@@ -131,26 +137,27 @@ export function ListFormDialog({
             </div>
           </fieldset>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-text">Emoji</legend>
-            <div className="flex flex-wrap gap-2">
-              {LIST_EMOJI_OPTIONS.map((item) => {
-                const selected = emoji === item;
+          <fieldset className={cn("space-y-2", listAccentClassName(color))}>
+            <legend className="text-sm font-medium text-text">Icon</legend>
+            <div className="grid grid-cols-5 gap-2">
+              {LIST_ICON_OPTIONS.map((item) => {
+                const selected = emoji === item.key;
                 return (
                   <button
-                    key={item}
+                    key={item.key}
                     type="button"
                     aria-pressed={selected}
-                    aria-label={`Choose emoji ${item}`}
-                    onClick={() => setEmoji(item)}
+                    aria-label={`Choose ${item.label} icon`}
+                    title={item.label}
+                    onClick={() => setEmoji(item.key)}
                     className={cn(
-                      "grid h-11 w-11 place-items-center rounded-full border text-lg transition-colors",
+                      "grid h-12 place-items-center rounded-[12px] border p-1.5 transition-colors",
                       selected
-                        ? "border-accent bg-tint"
-                        : "border-line bg-surface hover:border-muted",
+                        ? "border-text bg-bg shadow-sm"
+                        : "border-line bg-bg/60 hover:border-muted hover:bg-bg",
                     )}
                   >
-                    {item}
+                    <ListIcon icon={item.key} className="h-9 w-11" />
                   </button>
                 );
               })}

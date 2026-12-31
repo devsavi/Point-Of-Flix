@@ -943,7 +943,7 @@ function buildWatchlists(): Watchlist[] {
       name: "Late-night noir",
       description: "Moody mysteries, rain-slick harbors, and slow-burn thrillers best started after 10 pm.",
       color: "violet",
-      emoji: "🌙",
+      emoji: "fantasy",
       created_at: daysAgoIso(92),
       updated_at: daysAgoIso(2),
     },
@@ -952,7 +952,7 @@ function buildWatchlists(): Watchlist[] {
       name: "Rainy Sunday cinema",
       description: "Warm, generous films and gentle half-hour shows built for tea and an afternoon blanket.",
       color: "amber",
-      emoji: "☕",
+      emoji: "comedy",
       created_at: daysAgoIso(78),
       updated_at: daysAgoIso(4),
     },
@@ -961,7 +961,7 @@ function buildWatchlists(): Watchlist[] {
       name: "Sci-fi marathons",
       description: "Quiet, idea-forward speculative stories in orbit, deserts, and high-altitude greenhouses.",
       color: "indigo",
-      emoji: "🚀",
+      emoji: "rocket",
       created_at: daysAgoIso(61),
       updated_at: daysAgoIso(1),
     },
@@ -970,7 +970,7 @@ function buildWatchlists(): Watchlist[] {
       name: "Awards catch-up",
       description: "Festival winners and critics’ picks to finish before the end of the season.",
       color: "rose",
-      emoji: "🏆",
+      emoji: "western",
       created_at: daysAgoIso(45),
       updated_at: daysAgoIso(3),
     },
@@ -979,7 +979,7 @@ function buildWatchlists(): Watchlist[] {
       name: "Quiet documentaries",
       description: "Craft, architecture, coffee counters, and patient portraits of everyday obsession.",
       color: "emerald",
-      emoji: "📚",
+      emoji: "mystery",
       created_at: daysAgoIso(30),
       updated_at: daysAgoIso(6),
     },
@@ -1401,17 +1401,98 @@ function buildMilestones(): Milestone[] {
   ];
 }
 
-export function createSeedSnapshot(): LibrarySnapshot {
+export function createInitialMilestones(): Milestone[] {
+  return [
+    {
+      id: "m-first-list",
+      title: "Curator",
+      description: "Build at least 4 distinct watchlists.",
+      icon: "layers",
+      target: 4,
+      current: 0,
+      unit: "lists",
+    },
+    {
+      id: "m-streak",
+      title: "Steady viewer",
+      description: "Keep a 5-day watch streak alive.",
+      icon: "flame",
+      target: 5,
+      current: 0,
+      unit: "days",
+    },
+    {
+      id: "m-hours-30",
+      title: "Long feature",
+      description: "Log 30 hours of watched films and episodes.",
+      icon: "clock",
+      target: 30,
+      current: 0,
+      unit: "hours",
+    },
+    {
+      id: "m-planner",
+      title: "On schedule",
+      description: "Create 3 active watch plans with deadlines.",
+      icon: "calendar",
+      target: 3,
+      current: 0,
+      unit: "plans",
+    },
+    {
+      id: "m-films-10",
+      title: "Matinee regular",
+      description: "Finish 10 feature films.",
+      icon: "film",
+      target: 10,
+      current: 0,
+      unit: "films",
+    },
+    {
+      id: "m-series-5",
+      title: "Season closer",
+      description: "Complete 5 full TV series runs.",
+      icon: "tv",
+      target: 5,
+      current: 0,
+      unit: "series",
+    },
+    {
+      id: "m-critic",
+      title: "Sharp pencil",
+      description: "Write 10 episode or film notes.",
+      icon: "sparkles",
+      target: 10,
+      current: 0,
+      unit: "notes",
+    },
+    {
+      id: "m-century",
+      title: "Centurion",
+      description: "Log 100 total hours of screen time.",
+      icon: "award",
+      target: 100,
+      current: 0,
+      unit: "hours",
+    },
+  ];
+}
+
+export function createEmptyUserSnapshot(titles: Title[]): LibrarySnapshot {
   return {
     version: 1,
     exported_at: new Date().toISOString(),
-    titles: buildTitles(),
-    watchlists: buildWatchlists(),
-    list_items: buildListItems(),
-    tracking: buildTracking(),
-    watch_events: buildWatchEvents(),
-    plans: buildPlans(),
-    notes: buildNotes(),
-    milestones: buildMilestones(),
+    titles,
+    watchlists: [],
+    list_items: [],
+    tracking: [],
+    watch_events: [],
+    plans: [],
+    notes: [],
+    milestones: createInitialMilestones(),
   };
+}
+
+export function createSeedSnapshot(): LibrarySnapshot {
+  return createEmptyUserSnapshot(buildTitles());
 }

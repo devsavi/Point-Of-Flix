@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="768" height="1024"
+     viewBox="0 0 768 1024">
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3F3F5"/>
+    </linearGradient>
+
+    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#292929"/>
+      <stop offset="1" stop-color="#080808"/>
+    </linearGradient>
+
+    <linearGradient id="reel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#BDBDC2"/>
+    </linearGradient>
+
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#A47BEF"/>
+      <stop offset="1" stop-color="#7F45D8"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+  </defs>
+
+  <rect width="768" height="1024" fill="url(#bg)"/>
+
+  <!-- Abstract backdrop -->
+  <path d="M170 350 C90 210 250 140 370 225
+           C480 300 570 250 670 370
+           C735 465 650 620 520 650
+           L170 650 C60 570 50 440 170 350Z"
+        fill="#EAEAEA"/>
+
+  <circle cx="380" cy="470" r="210"
+          fill="#7F45D8" opacity=".035"/>
+
+  <!-- Ground shadow -->
+  <ellipse cx="384" cy="765" rx="310" ry="32"
+           fill="#000000" opacity=".10" filter="url(#shadow)"/>
+
+  <!-- Clapperboard body -->
+  <rect x="220" y="420" width="370" height="310"
+        rx="15" fill="url(#slate)"/>
+
+  <rect x="220" y="420" width="370" height="310"
+        rx="15" fill="none" stroke="#777777" stroke-opacity=".3"/>
+
+  <!-- Clapperboard top -->
+  <g transform="rotate(-10 400 390)">
+    <rect x="205" y="340" width="385" height="75"
+          rx="12" fill="#111111"
+          stroke="#777777" stroke-width="2"/>
+
+    <path d="M245 340 L300 340 L355 415 L300 415Z
+             M355 340 L410 340 L465 415 L410 415Z
+             M465 340 L520 340 L575 415 L520 415Z"
+          fill="#FFFFFF"/>
+  </g>
+
+  <rect x="220" y="420" width="370" height="52"
+        rx="8" fill="#161616"/>
+
+  <path d="M270 420 L325 420 L290 472 L235 472Z
+           M380 420 L435 420 L400 472 L345 472Z
+           M490 420 L545 420 L510 472 L455 472Z"
+        fill="#FFFFFF"/>
+
+  <!-- Play symbol -->
+  <path d="M390 510 Q380 505 380 520
+           L380 590 Q380 605 394 598
+           L456 563 Q470 555 456 546Z"
+        fill="url(#purple)"/>
+
+  <!-- Slate details -->
+  <rect x="320" y="650" width="185" height="12"
+        rx="6" fill="#555555"/>
+  <rect x="320" y="685" width="185" height="12"
+        rx="6" fill="#555555"/>
+
+  <!-- Film reel -->
+  <circle cx="240" cy="630" r="115"
+          fill="#777777" opacity=".2"/>
+  <circle cx="225" cy="615" r="105"
+          fill="url(#reel)" stroke="#888888" stroke-width="5"/>
+
+  <g fill="#151515">
+    <circle cx="225" cy="615" r="15"/>
+    <circle cx="225" cy="555" r="23"/>
+    <circle cx="277" cy="595" r="23"/>
+    <circle cx="258" cy="668" r="23"/>
+    <circle cx="190" cy="675" r="23"/>
+    <circle cx="172" cy="595" r="23"/>
+  </g>
+
+  <!-- Film strip -->
+  <path d="M70 720 Q140 660 210 710
+           Q250 735 300 700"
+        fill="none" stroke="#111111" stroke-width="35"
+        stroke-linecap="butt"/>
+
+  <path d="M70 720 Q140 660 210 710
+           Q250 735 300 700"
+        fill="none" stroke="#AAAAAA" stroke-width="18"
+        stroke-dasharray="25 12"/>
+
+  <!-- Popcorn bucket -->
+  <path d="M535 570 L700 570 L680 750
+           Q620 775 555 750Z"
+        fill="#171717"/>
+
+  <path d="M555 590 L580 590 L580 755 L555 750Z
+           M610 590 L635 590 L635 760 L610 760Z
+           M665 590 L685 590 L675 750 L665 755Z"
+        fill="#FFFFFF"/>
+
+  <rect x="525" y="560" width="185" height="25"
+        rx="12" fill="#BDBDC2"/>
+
+  <!-- Popcorn -->
+  <g fill="#FFFFFF" stroke="#D0D0D0" stroke-width="2">
+    <circle cx="560" cy="550" r="24"/>
+    <circle cx="590" cy="535" r="27"/>
+    <circle cx="625" cy="542" r="26"/>
+    <circle cx="657" cy="550" r="24"/>
+    <circle cx="580" cy="560" r="24"/>
+    <circle cx="620" cy="562" r="25"/>
+    <circle cx="645" cy="565" r="20"/>
+  </g>
+
+  <!-- Purple accents -->
+  <path d="M115 365 L124 383 L142 392
+           L124 400 L115 418 L107 400
+           L88 392 L107 383Z"
+        fill="#7F45D8"/>
+
+  <path d="M655 445 L663 461 L679 468
+           L663 476 L655 492 L647 476
+           L631 468 L647 461Z"
+        fill="#7F45D8"/>
+
+  <circle cx="510" cy="735" r="16" fill="#FFFFFF"/>
+  <circle cx="535" cy="745" r="13" fill="#FFFFFF"/>
+
+</svg>

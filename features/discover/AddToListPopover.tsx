@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,20 +11,23 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { listSwatchClassName } from "@/lib/library/art";
+import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import type { Title } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
 
 export function AddToListPopover({
   titleId,
   titleName,
+  title,
   fullWidth = false,
 }: {
   titleId: string;
   titleName: string;
+  title?: Title;
   fullWidth?: boolean;
 }) {
-  const { snapshot, setTitleInList } = useLibrary();
+  const { snapshot, setTitleInList, upsertTitle } = useLibrary();
   const [open, setOpen] = useState(false);
 
   if (!snapshot) return null;
@@ -35,6 +39,9 @@ export function AddToListPopover({
   );
 
   const handleToggle = async (listId: string, listName: string, next: boolean) => {
+    if (next && title && !snapshot.titles.some((t) => t.id === title.id)) {
+      await upsertTitle(title);
+    }
     await setTitleInList(listId, titleId, next);
     toast.success(
       next
@@ -69,9 +76,19 @@ export function AddToListPopover({
         <p className="mt-0.5 type-small text-muted truncate">{titleName}</p>
         <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto">
           {snapshot.watchlists.length === 0 ? (
-            <p className="py-4 text-center type-small text-muted">
-              No lists yet. Create one in Lists.
-            </p>
+            <div className="py-4 text-center">
+              <p className="type-small text-muted">
+                No lists yet.{" "}
+                <Link
+                  href="/lists"
+                  onClick={() => setOpen(false)}
+                  className="font-medium text-text underline underline-offset-4 hover:text-accent"
+                >
+                  Create one in Lists
+                </Link>
+                .
+              </p>
+            </div>
           ) : (
             snapshot.watchlists.map((list) => {
               const checked = memberships.has(list.id);
@@ -91,12 +108,13 @@ export function AddToListPopover({
                   />
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      listSwatchClassName(list.color),
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm",
-                    )}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-bg"
                   >
-                    {list.emoji}
+                    <ListIcon
+                      icon={list.emoji}
+                      color={list.color}
+                      className="h-6 w-7"
+                    />
                   </span>
                   <span className="truncate text-sm font-medium text-text">
                     {list.name}

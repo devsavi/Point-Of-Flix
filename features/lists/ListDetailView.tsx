@@ -39,9 +39,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ListIcon } from "@/components/lists/ListIcon";
+import { NoMatchFoundIcon } from "@/components/empty-state-icons";
 import { ListFormDialog } from "@/features/lists/ListFormDialog";
 import { PlanDialog } from "@/features/planner/PlanDialog";
-import { listSwatchClassName, posterClassName } from "@/lib/library/art";
+import { PosterArtwork } from "@/components/signature/PosterArtwork";
+import { listAccentClassName, listSwatchClassName } from "@/lib/library/art";
 import { useLibrary } from "@/lib/library/LibraryContext";
 import {
   getListCoverage,
@@ -70,6 +73,10 @@ export function ListDetailView({ id }: { id: string }) {
   const [filter, setFilter] = useState<ItemFilter>("all");
   const [editOpen, setEditOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const list = useMemo(
     () => snapshot?.watchlists.find((w) => w.id === id) ?? null,
@@ -145,7 +152,7 @@ export function ListDetailView({ id }: { id: string }) {
   const canReorder = filter === "all";
 
   return (
-    <div className="container-reel py-8 md:py-12">
+    <div className={cn("container-reel py-8 md:py-12", listAccentClassName(list.color))}>
       <div className="mb-6">
         <Link
           href="/lists"
@@ -157,20 +164,21 @@ export function ListDetailView({ id }: { id: string }) {
       </div>
 
       {/* Header block */}
-      <section className="rounded-[24px] border border-line bg-surface p-6 md:p-8">
+      <section className="list-header-accent rounded-[24px] border bg-surface p-6 md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className={cn(
-                  listSwatchClassName(list.color),
-                  "grid h-12 w-12 place-items-center rounded-full text-2xl",
-                )}
+                className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-bg shadow-sm"
               >
-                {list.emoji}
+                <ListIcon icon={list.emoji} className="h-10 w-12" />
               </span>
-              <Badge variant="outline">
+              <Badge variant="outline" className="gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="list-badge-dot h-2 w-2 rounded-full"
+                />
                 {pluralize(coverage.titleCount, "title")}
               </Badge>
             </div>
@@ -261,7 +269,11 @@ export function ListDetailView({ id }: { id: string }) {
               </span>
             </div>
           </div>
-          <Progress value={coverage.percent} className="mt-4 h-2.5" />
+          <Progress
+            value={coverage.percent}
+            indicatorClassName="list-progress-indicator"
+            className="mt-4 h-2.5"
+          />
         </div>
       </section>
 
@@ -338,9 +350,10 @@ export function ListDetailView({ id }: { id: string }) {
       <div className="mt-6">
         {allTitles.length === 0 ? (
           <EmptyState
+            icon={<NoMatchFoundIcon className="text-text" />}
             title="This list is empty"
             description="Head to Discover to add movies or series into this shelf."
-            actionLabel="Browse Discover"
+            actionLabel="Discover"
             actionHref="/discover"
           />
         ) : filteredTitles.length === 0 ? (
@@ -363,10 +376,9 @@ export function ListDetailView({ id }: { id: string }) {
                   favorite={tracking?.favorite ?? false}
                   onFavorite={(t) => void toggleFavorite(t.id)}
                   actionLabel="Remove from list"
-                  onAction={() => {
-                    void setTitleInList(list.id, title.id, false);
-                    toast.success(`Removed “${title.name}”`);
-                  }}
+                  onAction={() =>
+                    setPendingRemoval({ id: title.id, name: title.name })
+                  }
                 />
               );
             })}
@@ -422,13 +434,11 @@ export function ListDetailView({ id }: { id: string }) {
                     </div>
 
                     <Link href={href} className="shrink-0">
-                      <div
-                        className={cn(
-                          posterClassName(title.art),
-                          "h-20 w-14 rounded-[10px]",
-                        )}
-                        role="img"
-                        aria-label={`Poster for ${title.name}`}
+                      <PosterArtwork
+                        title={title}
+                        size="w185"
+                        className="h-20 w-14 rounded-[10px]"
+                        ariaLabel={`Poster for ${title.name}`}
                       />
                     </Link>
 
@@ -447,7 +457,7 @@ export function ListDetailView({ id }: { id: string }) {
                         <span className="inline-flex items-center gap-1">
                           <Star
                             size={12}
-                            className="fill-accent text-accent"
+                            className="fill-star text-star"
                             aria-hidden="true"
                           />
                           {title.rating.toFixed(1)}
@@ -456,6 +466,7 @@ export function ListDetailView({ id }: { id: string }) {
                       <div className="mt-2.5 flex items-center gap-3">
                         <Progress
                           value={progress.percent}
+                          indicatorClassName="list-progress-indicator"
                           className="h-1.5 max-w-[200px]"
                         />
                         <span className="type-small tabular-nums text-muted">
@@ -489,10 +500,9 @@ export function ListDetailView({ id }: { id: string }) {
                       ) : null}
                       <button
                         type="button"
-                        onClick={() => {
-                          void setTitleInList(list.id, title.id, false);
-                          toast.success(`Removed “${title.name}”`);
-                        }}
+                        onClick={() =>
+                          setPendingRemoval({ id: title.id, name: title.name })
+                        }
                         aria-label={`Remove ${title.name} from ${list.name}`}
                         className="grid h-10 w-10 place-items-center rounded-full border border-line bg-bg text-text transition-colors hover:border-status-danger hover:text-status-danger"
                       >
@@ -506,6 +516,47 @@ export function ListDetailView({ id }: { id: string }) {
           </div>
         )}
       </div>
+
+      {allTitles.length > 0 ? (
+        <div className="mt-8 flex justify-center">
+          <Button asChild>
+            <Link href="/discover">Discover</Link>
+          </Button>
+        </div>
+      ) : null}
+
+      <AlertDialog
+        open={pendingRemoval !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoval(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove “{pendingRemoval?.name}”?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes “{pendingRemoval?.name}” from “{list.name}”. Your
+              watched history and notes stay intact.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!pendingRemoval) return;
+                const removed = pendingRemoval;
+                setPendingRemoval(null);
+                void setTitleInList(list.id, removed.id, false);
+                toast.success(`Removed “${removed.name}”`);
+              }}
+            >
+              Remove from list
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ListFormDialog
         open={editOpen}

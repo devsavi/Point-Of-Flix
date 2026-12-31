@@ -71,7 +71,7 @@ export function InvertedFooter({
           <p>
             {showTmdbAttribution
               ? TMDB_ATTRIBUTION.notice
-              : "Original CSS poster artwork and sample library data. Ready for TMDB connection."}
+              : "Plan your queue, track every episode, and keep your watch history in one place."}
           </p>
           <p>
             © {new Date().getFullYear()} {APP_NAME}

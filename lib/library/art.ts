@@ -18,6 +18,39 @@ export function listSwatchClassName(color: ListColorKey): string {
       return "list-swatch-emerald";
     case "slate":
       return "list-swatch-slate";
+    case "teal":
+      return "list-swatch-teal";
+    case "sky":
+      return "list-swatch-sky";
+    case "crimson":
+      return "list-swatch-crimson";
+    case "olive":
+      return "list-swatch-olive";
+  }
+}
+
+export function listAccentClassName(color: ListColorKey): string {
+  switch (color) {
+    case "violet":
+      return "list-accent-violet";
+    case "rose":
+      return "list-accent-rose";
+    case "indigo":
+      return "list-accent-indigo";
+    case "amber":
+      return "list-accent-amber";
+    case "emerald":
+      return "list-accent-emerald";
+    case "slate":
+      return "list-accent-slate";
+    case "teal":
+      return "list-accent-teal";
+    case "sky":
+      return "list-accent-sky";
+    case "crimson":
+      return "list-accent-crimson";
+    case "olive":
+      return "list-accent-olive";
   }
 }
 
@@ -31,21 +64,10 @@ export const LIST_COLOR_OPTIONS: readonly {
   { key: "amber", label: "Amber" },
   { key: "emerald", label: "Emerald" },
   { key: "slate", label: "Slate" },
-] as const;
-
-export const LIST_EMOJI_OPTIONS = [
-  "🎬",
-  "🌙",
-  "☕",
-  "🏆",
-  "🚀",
-  "🌧️",
-  "📚",
-  "🎧",
-  "🔥",
-  "🌿",
-  "🎭",
-  "✨",
+  { key: "teal", label: "Teal" },
+  { key: "sky", label: "Sky" },
+  { key: "crimson", label: "Crimson" },
+  { key: "olive", label: "Olive" },
 ] as const;
 
 /**

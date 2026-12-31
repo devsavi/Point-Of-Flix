@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Heart, Star } from "lucide-react";
-import { posterClassName } from "@/lib/library/art";
+import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import type { TitleProgress } from "@/lib/library/selectors";
 import type { Title } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ export interface PosterCardProps {
   onAction?: (title: Title) => void;
   customAction?: ReactNode;
   badge?: string;
+  showGenres?: boolean;
+  hideAction?: boolean;
   className?: string;
 }
 
@@ -29,6 +31,8 @@ export function PosterCard({
   onAction,
   customAction,
   badge,
+  showGenres = false,
+  hideAction = false,
   className,
 }: PosterCardProps) {
   const detailHref = title.type === "movie" ? `/movie/${title.id}` : `/tv/${title.id}`;
@@ -47,13 +51,11 @@ export function PosterCard({
           className="block rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           aria-label={`${title.name}, ${title.year}`}
         >
-          <div
-            className={cn(
-              posterClassName(title.art),
-              "aspect-[2/3] w-full rounded-[12px] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none",
-            )}
-            role="img"
-            aria-label={`Poster artwork for ${title.name}`}
+          <PosterArtwork
+            title={title}
+            size="w500"
+            className="aspect-[2/3] w-full rounded-[12px] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
+            ariaLabel={`Poster artwork for ${title.name}`}
           >
             {badge ? (
               <span className="poster-badge absolute left-2 top-2 rounded-full px-2.5 py-1 text-[11px] font-semibold">
@@ -64,7 +66,7 @@ export function PosterCard({
                 {title.art.eyebrow}
               </span>
             ) : null}
-          </div>
+          </PosterArtwork>
         </Link>
 
         {onFavorite ? (
@@ -98,7 +100,7 @@ export function PosterCard({
         </Link>
 
         <p className="mt-0.5 truncate type-small text-muted">
-          {title.director_or_creator}
+          {title.director_or_creator?.trim() || "N/A"}
         </p>
 
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 type-small text-muted">
@@ -108,7 +110,7 @@ export function PosterCard({
             <Star
               size={12}
               strokeWidth={2}
-              className="fill-accent text-accent"
+              className="fill-star text-star"
               aria-hidden="true"
             />
             <span className="tabular-nums">{title.rating.toFixed(1)}</span>
@@ -122,6 +124,12 @@ export function PosterCard({
             </>
           ) : null}
         </p>
+
+        {showGenres && title.genres.length > 0 ? (
+          <p className="mt-1 truncate type-small text-muted">
+            {title.genres.slice(0, 2).join(" · ")}
+          </p>
+        ) : null}
 
         <div
           className="mt-3 h-1 w-full overflow-hidden rounded-full bg-line"
@@ -147,7 +155,7 @@ export function PosterCard({
           >
             {actionLabel}
           </button>
-        ) : (
+        ) : hideAction ? null : (
           <Link
             href={detailHref}
             className="mt-3 flex h-11 w-full items-center justify-center rounded-full border border-line bg-bg text-[13px] font-medium text-text transition-colors hover:border-text"

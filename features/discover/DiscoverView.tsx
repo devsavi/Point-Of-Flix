@@ -1,17 +1,24 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Loader2, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { PosterCard } from "@/components/signature/PosterCard";
+import { NoMatchFoundIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
   PosterGridSkeleton,
 } from "@/components/shell/LibraryStates";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -29,6 +36,7 @@ import {
 } from "@/components/ui/sheet";
 import { AddToListPopover } from "@/features/discover/AddToListPopover";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import type { Title } from "@/lib/library/types";
 import {
   getAllGenres,
   getTitleProgress,
@@ -36,32 +44,38 @@ import {
 } from "@/lib/library/selectors";
 import { pluralize } from "@/lib/utils";
 
+const PAGE_SIZE_OPTIONS = [12, 16, 24, 32] as const;
+
 interface FilterValues {
   type: "all" | "movie" | "tv";
-  genre: string;
+  genres: string[];
   year: string;
   minRating: string;
   maxRuntime: string;
+  pageSize: number;
 }
 
 const DEFAULT_FILTERS: FilterValues = {
   type: "all",
-  genre: "all",
+  genres: [],
   year: "all",
   minRating: "0",
   maxRuntime: "999",
+  pageSize: 12,
 };
 
 function FilterControls({
   filters,
   genres,
   years,
+  showPageSize,
   onChange,
   onReset,
 }: {
   filters: FilterValues;
   genres: string[];
   years: number[];
+  showPageSize: boolean;
   onChange: (patch: Partial<FilterValues>) => void;
   onReset: () => void;
 }) {
@@ -86,24 +100,75 @@ function FilterControls({
         </Select>
       </div>
 
-      <div className="space-y-1.5 lg:w-40">
-        <Label htmlFor="filter-genre">Genre</Label>
-        <Select
-          value={filters.genre}
-          onValueChange={(value) => onChange({ genre: value })}
-        >
-          <SelectTrigger id="filter-genre">
-            <SelectValue placeholder="All genres" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All genres</SelectItem>
-            {genres.map((genre) => (
-              <SelectItem key={genre} value={genre}>
-                {genre}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="space-y-1.5 lg:w-44">
+        <Label htmlFor="filter-genre">Genres</Label>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              id="filter-genre"
+              type="button"
+              variant="outline"
+              className="w-full justify-between px-3 font-normal"
+            >
+              <span className="truncate">
+                {filters.genres.length === 0
+                  ? "All genres"
+                  : filters.genres.length === 1
+                    ? filters.genres[0]
+                    : `${filters.genres.length} genres`}
+              </span>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="shrink-0 opacity-60"
+              />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-60 p-3">
+            <div className="flex items-center justify-between gap-2 pb-2">
+              <p className="text-sm font-semibold text-text">Genres</p>
+              {filters.genres.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onChange({ genres: [] })}
+                  className="text-xs font-medium text-muted hover:text-text hover:underline"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <div className="max-h-60 space-y-1 overflow-y-auto pr-1">
+              {genres.length === 0 ? (
+                <p className="py-2 text-xs text-muted">No genres available</p>
+              ) : (
+                genres.map((genre) => {
+                  const checked = filters.genres.includes(genre);
+                  const checkboxId = `filter-genre-${genre.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+                  return (
+                    <label
+                      key={genre}
+                      htmlFor={checkboxId}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-sm text-text transition-colors hover:bg-bg"
+                    >
+                      <Checkbox
+                        id={checkboxId}
+                        checked={checked}
+                        onCheckedChange={(value) => {
+                          const next =
+                            value === true
+                              ? Array.from(new Set([...filters.genres, genre]))
+                              : filters.genres.filter((g) => g !== genre);
+                          onChange({ genres: next });
+                        }}
+                      />
+                      <span className="truncate">{genre}</span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       <div className="space-y-1.5 lg:w-32">
@@ -163,11 +228,32 @@ function FilterControls({
         </Select>
       </div>
 
+      {showPageSize ? (
+        <div className="space-y-1.5 lg:w-28">
+          <Label htmlFor="filter-show">Show</Label>
+          <Select
+            value={String(filters.pageSize)}
+            onValueChange={(value) => onChange({ pageSize: Number(value) })}
+          >
+            <SelectTrigger id="filter-show">
+              <SelectValue placeholder="12" />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size} titles
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+
       <Button
         type="button"
         variant="outline"
         onClick={onReset}
-        className="w-full lg:w-auto"
+        className="w-full lg:ml-auto lg:w-auto"
       >
         <RotateCcw size={15} aria-hidden="true" />
         Reset
@@ -179,38 +265,205 @@ function FilterControls({
 function DiscoverInner() {
   const params = useSearchParams();
   const initialQuery = params.get("q") ?? "";
-  const { snapshot, loading, error, reload, toggleFavorite } = useLibrary();
+  const {
+    snapshot,
+    loading,
+    error,
+    reload,
+    toggleFavorite,
+    upsertTitle,
+    dataSource,
+  } = useLibrary();
 
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<FilterValues>(DEFAULT_FILTERS);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [searchingCatalog, setSearchingCatalog] = useState(false);
+  const [searchResults, setSearchResults] = useState<Title[] | null>(null);
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchTotalPages, setSearchTotalPages] = useState(1);
 
-  const genres = useMemo(
-    () => (snapshot ? getAllGenres(snapshot) : []),
-    [snapshot],
-  );
-  const years = useMemo(() => {
+  const [browseExtras, setBrowseExtras] = useState<Title[]>([]);
+  const [browsePage, setBrowsePage] = useState(1);
+  const [browseTotalPages, setBrowseTotalPages] = useState(2);
+
+  const [visibleCount, setVisibleCount] = useState(DEFAULT_FILTERS.pageSize);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const autoFetchingRef = useRef(false);
+
+  const trimmedQuery = query.trim();
+  const isSearching = trimmedQuery.length >= 2;
+
+  useEffect(() => {
+    setVisibleCount(filters.pageSize);
+  }, [
+    filters.pageSize,
+    filters.type,
+    filters.genres,
+    filters.year,
+    filters.minRating,
+    filters.maxRuntime,
+    trimmedQuery,
+  ]);
+
+  useEffect(() => {
+    if (trimmedQuery.length < 2) {
+      setSearchResults(null);
+      setSearchPage(1);
+      setSearchTotalPages(1);
+      setSearchingCatalog(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearchingCatalog(true);
+      try {
+        const res = await fetch(
+          `/api/tmdb/search?q=${encodeURIComponent(trimmedQuery)}&type=${filters.type}&page=1`,
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          titles?: Title[];
+          page?: number;
+          totalPages?: number;
+        };
+        if (cancelled || !Array.isArray(data.titles)) return;
+        setSearchResults(data.titles);
+        setSearchPage(data.page ?? 1);
+        setSearchTotalPages(data.totalPages ?? 1);
+      } catch {
+        // Ignore live search errors and fall back to local catalog filtering
+        if (!cancelled) {
+          setSearchResults(null);
+          setSearchTotalPages(1);
+        }
+      } finally {
+        if (!cancelled) setSearchingCatalog(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [trimmedQuery, filters.type]);
+
+  const baseBrowseTitles = useMemo(() => {
     if (!snapshot) return [];
-    return [...new Set(snapshot.titles.map((t) => t.year))].sort((a, b) => b - a);
-  }, [snapshot]);
+    const catalogTitles =
+      dataSource === "tmdb"
+        ? snapshot.titles
+            .filter((t) => typeof t.trending_rank === "number")
+            .sort((a, b) => (a.trending_rank ?? 0) - (b.trending_rank ?? 0))
+        : snapshot.titles;
+    if (browseExtras.length === 0) return catalogTitles;
+    const seen = new Set(catalogTitles.map((t) => t.id));
+    const merged = [...catalogTitles];
+    for (const item of browseExtras) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        merged.push(item);
+      }
+    }
+    return merged;
+  }, [snapshot, dataSource, browseExtras]);
+
+  const typeMatchedBrowseCount = useMemo(() => {
+    if (filters.type === "all") return baseBrowseTitles.length;
+    return baseBrowseTitles.filter((t) => t.type === filters.type).length;
+  }, [baseBrowseTitles, filters.type]);
+
+  useEffect(() => {
+    if (loading || isSearching || dataSource !== "tmdb") return;
+    if (autoFetchingRef.current) return;
+    if (browsePage >= browseTotalPages) return;
+    if (typeMatchedBrowseCount >= filters.pageSize) return;
+
+    const nextPage = browsePage + 1;
+    autoFetchingRef.current = true;
+    setLoadingMore(true);
+
+    fetch(`/api/tmdb/discover?type=${filters.type}&page=${nextPage}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            titles?: Title[];
+            page?: number;
+            totalPages?: number;
+          } | null,
+        ) => {
+          if (!data || !Array.isArray(data.titles)) return;
+          const incoming = data.titles;
+          if (incoming.length === 0) {
+            setBrowseTotalPages(data.page ?? nextPage);
+            return;
+          }
+          setBrowseExtras((prev) => {
+            const seen = new Set(prev.map((t) => t.id));
+            return [...prev, ...incoming.filter((t) => !seen.has(t.id))];
+          });
+          setBrowsePage(data.page ?? nextPage);
+          setBrowseTotalPages(data.totalPages ?? nextPage);
+        },
+      )
+      .catch(() => {
+        // Ignore auto-fill fetch errors
+      })
+      .finally(() => {
+        autoFetchingRef.current = false;
+        setLoadingMore(false);
+      });
+  }, [
+    loading,
+    isSearching,
+    dataSource,
+    browsePage,
+    browseTotalPages,
+    typeMatchedBrowseCount,
+    filters.pageSize,
+    filters.type,
+  ]);
+
+  const sourcePool = useMemo(() => {
+    if (isSearching && searchResults !== null) {
+      return searchResults;
+    }
+    return baseBrowseTitles;
+  }, [isSearching, searchResults, baseBrowseTitles]);
+
+  const genres = useMemo(() => {
+    if (!snapshot) return [];
+    if (sourcePool === snapshot.titles) return getAllGenres(snapshot);
+    return [...new Set(sourcePool.flatMap((t) => t.genres))].sort();
+  }, [snapshot, sourcePool]);
+
+  const years = useMemo(() => {
+    if (sourcePool.length === 0) return [];
+    return [...new Set(sourcePool.map((t) => t.year))].sort((a, b) => b - a);
+  }, [sourcePool]);
 
   const activeFilterCount = [
     filters.type !== "all",
-    filters.genre !== "all",
+    filters.genres.length > 0,
     filters.year !== "all",
     filters.minRating !== "0",
     filters.maxRuntime !== "999",
   ].filter(Boolean).length;
 
   const filtered = useMemo(() => {
-    if (!snapshot) return [];
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     const minRating = Number(filters.minRating);
     const maxRuntime = Number(filters.maxRuntime);
+    const useRemoteSearch = isSearching && searchResults !== null;
 
-    return snapshot.titles.filter((title) => {
+    return sourcePool.filter((title) => {
       if (filters.type !== "all" && title.type !== filters.type) return false;
-      if (filters.genre !== "all" && !title.genres.includes(filters.genre)) {
+      if (
+        filters.genres.length > 0 &&
+        !filters.genres.every((g) => title.genres.includes(g))
+      ) {
         return false;
       }
       if (filters.year !== "all" && title.year !== Number(filters.year)) {
@@ -218,7 +471,7 @@ function DiscoverInner() {
       }
       if (title.rating < minRating) return false;
       if (title.runtime > maxRuntime) return false;
-      if (!q) return true;
+      if (!q || useRemoteSearch) return true;
       return (
         title.name.toLowerCase().includes(q) ||
         title.director_or_creator.toLowerCase().includes(q) ||
@@ -226,7 +479,100 @@ function DiscoverInner() {
         title.cast.some((c) => c.name.toLowerCase().includes(q))
       );
     });
-  }, [snapshot, query, filters]);
+  }, [sourcePool, trimmedQuery, isSearching, searchResults, filters]);
+
+  const visibleTitles = useMemo(
+    () => (isSearching ? filtered : filtered.slice(0, visibleCount)),
+    [isSearching, filtered, visibleCount],
+  );
+
+  const hasMoreLocal = !isSearching && filtered.length > visibleCount;
+  const hasMoreRemote =
+    !isSearching && dataSource === "tmdb" && browsePage < browseTotalPages;
+  const canLoadMore = !isSearching && (hasMoreLocal || hasMoreRemote);
+
+  const handleLoadMore = useCallback(async () => {
+    const nextVisible = visibleCount + filters.pageSize;
+    if (filtered.length >= nextVisible || !hasMoreRemote) {
+      setVisibleCount(nextVisible);
+      return;
+    }
+
+    setLoadingMore(true);
+    try {
+      if (isSearching) {
+        const nextPage = searchPage + 1;
+        const res = await fetch(
+          `/api/tmdb/search?q=${encodeURIComponent(trimmedQuery)}&type=${filters.type}&page=${nextPage}`,
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            titles?: Title[];
+            page?: number;
+            totalPages?: number;
+          };
+          if (Array.isArray(data.titles)) {
+            setSearchResults((prev) => {
+              const current = prev ?? [];
+              const seen = new Set(current.map((t) => t.id));
+              return [
+                ...current,
+                ...data.titles!.filter((t) => !seen.has(t.id)),
+              ];
+            });
+            setSearchPage(data.page ?? nextPage);
+            setSearchTotalPages(data.totalPages ?? nextPage);
+          }
+        }
+      } else {
+        const nextPage = browsePage + 1;
+        const res = await fetch(
+          `/api/tmdb/discover?type=${filters.type}&page=${nextPage}`,
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            titles?: Title[];
+            page?: number;
+            totalPages?: number;
+          };
+          if (Array.isArray(data.titles)) {
+            setBrowseExtras((prev) => {
+              const seen = new Set(prev.map((t) => t.id));
+              return [
+                ...prev,
+                ...data.titles!.filter((t) => !seen.has(t.id)),
+              ];
+            });
+            setBrowsePage(data.page ?? nextPage);
+            setBrowseTotalPages(data.totalPages ?? nextPage);
+          }
+        }
+      }
+      setVisibleCount(nextVisible);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [
+    visibleCount,
+    filters.pageSize,
+    filters.type,
+    filtered.length,
+    hasMoreRemote,
+    isSearching,
+    searchPage,
+    browsePage,
+    trimmedQuery,
+  ]);
+
+  const handleToggleFavorite = useCallback(
+    async (title: Title) => {
+      if (snapshot && !snapshot.titles.some((t) => t.id === title.id)) {
+        await upsertTitle(title);
+      }
+      await toggleFavorite(title.id);
+    },
+    [snapshot, upsertTitle, toggleFavorite],
+  );
 
   const updateFilters = (patch: Partial<FilterValues>) =>
     setFilters((prev) => ({ ...prev, ...patch }));
@@ -297,6 +643,7 @@ function DiscoverInner() {
                 filters={filters}
                 genres={genres}
                 years={years}
+                showPageSize={!isSearching}
                 onChange={updateFilters}
                 onReset={() => setFilters(DEFAULT_FILTERS)}
               />
@@ -318,18 +665,26 @@ function DiscoverInner() {
           filters={filters}
           genres={genres}
           years={years}
+          showPageSize={!isSearching}
           onChange={updateFilters}
           onReset={() => setFilters(DEFAULT_FILTERS)}
         />
       </div>
 
       {/* Results count */}
-      {!loading && !error && snapshot ? (
+      {!loading && !error && snapshot && (isSearching || activeFilterCount > 0 || query) ? (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-          <p className="type-small text-muted tabular-nums">
-            Showing {pluralize(filtered.length, "title")} of{" "}
-            {snapshot.titles.length}
-          </p>
+          {isSearching ? (
+            <p className="type-small text-muted tabular-nums">
+              {searchingCatalog
+                ? "Searching catalog..."
+                : filtered.length === 0
+                  ? "Showing 0 titles"
+                  : `Showing ${visibleTitles.length} of ${pluralize(filtered.length, "title")}`}
+            </p>
+          ) : (
+            <span />
+          )}
           {activeFilterCount > 0 || query ? (
             <button
               type="button"
@@ -353,35 +708,66 @@ function DiscoverInner() {
           />
         ) : filtered.length === 0 ? (
           <EmptyState
+            icon={<NoMatchFoundIcon className="text-text" />}
             title="No matches found"
             description="Try removing a filter or searching for a different title, creator, or genre."
             actionLabel="Clear all filters"
             onAction={resetAll}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {filtered.map((title) => {
-              const progress = getTitleProgress(snapshot, title);
-              const tracking = getTitleTracking(snapshot, title.id);
-              return (
-                <PosterCard
-                  key={title.id}
-                  title={title}
-                  progress={progress}
-                  favorite={tracking?.favorite ?? false}
-                  onFavorite={(t) => void toggleFavorite(t.id)}
-                  badge={title.type === "movie" ? "Film" : "Series"}
-                  customAction={
-                    <AddToListPopover
-                      titleId={title.id}
-                      titleName={title.name}
-                      fullWidth
-                    />
-                  }
-                />
-              );
-            })}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {visibleTitles.map((title) => {
+                const progress = getTitleProgress(snapshot, title);
+                const tracking = getTitleTracking(snapshot, title.id);
+                return (
+                  <PosterCard
+                    key={title.id}
+                    title={title}
+                    progress={progress}
+                    favorite={tracking?.favorite ?? false}
+                    onFavorite={(t) => void handleToggleFavorite(t)}
+                    badge={title.type === "movie" ? "Film" : "Series"}
+                    showGenres
+                    customAction={
+                      <AddToListPopover
+                        titleId={title.id}
+                        titleName={title.name}
+                        title={title}
+                        fullWidth
+                      />
+                    }
+                  />
+                );
+              })}
+            </div>
+
+            {canLoadMore ? (
+              <div className="mt-10 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={() => void handleLoadMore()}
+                  disabled={loadingMore}
+                  className="min-w-[180px]"
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2
+                        size={16}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                      Loading...
+                    </>
+                  ) : (
+                    "Load more"
+                  )}
+                </Button>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </div>

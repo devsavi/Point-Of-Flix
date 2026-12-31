@@ -20,6 +20,7 @@
   --line: #e2e2e5;
   --accent: #7f45d8;
   --on-accent: #ffffff;
+  --star: #f5c518;
   --solid: #0a0a0a;
   --on-solid: #ffffff;
 
@@ -32,6 +33,8 @@
   --status-track-bg: #f1eafc;
   --status-danger: #b42318;
   --status-danger-bg: #fee4e2;
+  --status-due: #854d0e;
+  --status-due-bg: #fef9c3;
 
   /* Inverted footer */
   --footer-bg: #0a0a0a;
@@ -68,6 +71,10 @@
   --swatch-amber: #b45309;
   --swatch-emerald: #137a55;
   --swatch-slate: #475569;
+  --swatch-teal: #0f766e;
+  --swatch-sky: #0369a1;
+  --swatch-crimson: #b91c1c;
+  --swatch-olive: #4d7c0f;
 
   /* Editorial poster palette (supplies color while chrome stays calm) */
   --art-noir-a: #1a1b2e;
@@ -142,6 +149,8 @@
   --status-track-bg: #261b3a;
   --status-danger: #fda29b;
   --status-danger-bg: #3a1917;
+  --status-due: #eab308;
+  --status-due-bg: #352b08;
 
   /* Inverted footer in dark theme uses --surface */
   --footer-bg: #17171a;
@@ -159,6 +168,10 @@
   --swatch-amber: #f5b36b;
   --swatch-emerald: #63d4a4;
   --swatch-slate: #a3b1c6;
+  --swatch-teal: #5fd0c4;
+  --swatch-sky: #74c0fc;
+  --swatch-crimson: #f28585;
+  --swatch-olive: #a8cf6c;
 }
 
 @theme inline {
@@ -171,6 +184,7 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-star: var(--star);
   --color-solid: var(--solid);
   --color-on-solid: var(--on-solid);
   --color-footer-bg: var(--footer-bg);
@@ -186,6 +200,8 @@
   --color-status-track-bg: var(--status-track-bg);
   --color-status-danger: var(--status-danger);
   --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-due: var(--status-due);
+  --color-status-due-bg: var(--status-due-bg);
 
   --font-display: var(--font-gloock), "Gloock", Georgia, serif;
   --font-body: var(--font-urbanist), "Urbanist", system-ui, -apple-system, sans-serif;
@@ -359,6 +375,100 @@
 }
 .list-swatch-slate {
   background-color: var(--swatch-slate);
+}
+.list-swatch-teal {
+  background-color: var(--swatch-teal);
+}
+.list-swatch-sky {
+  background-color: var(--swatch-sky);
+}
+.list-swatch-crimson {
+  background-color: var(--swatch-crimson);
+}
+.list-swatch-olive {
+  background-color: var(--swatch-olive);
+}
+
+.list-accent-violet {
+  --list-color: var(--swatch-violet);
+}
+.list-accent-rose {
+  --list-color: var(--swatch-rose);
+}
+.list-accent-indigo {
+  --list-color: var(--swatch-indigo);
+}
+.list-accent-amber {
+  --list-color: var(--swatch-amber);
+}
+.list-accent-emerald {
+  --list-color: var(--swatch-emerald);
+}
+.list-accent-slate {
+  --list-color: var(--swatch-slate);
+}
+.list-accent-teal {
+  --list-color: var(--swatch-teal);
+}
+.list-accent-sky {
+  --list-color: var(--swatch-sky);
+}
+.list-accent-crimson {
+  --list-color: var(--swatch-crimson);
+}
+.list-accent-olive {
+  --list-color: var(--swatch-olive);
+}
+
+.list-card-accent {
+  border-color: color-mix(in srgb, var(--list-color) 34%, var(--line));
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--list-color) 18%, transparent) 0%,
+      color-mix(in srgb, var(--list-color) 5%, transparent) 28%,
+      transparent 56%
+    ),
+    radial-gradient(
+      ellipse 90% 55% at 50% 0%,
+      color-mix(in srgb, var(--list-color) 12%, transparent) 0%,
+      transparent 70%
+    );
+}
+
+.list-card-accent:hover {
+  border-color: color-mix(in srgb, var(--list-color) 65%, var(--line));
+}
+
+.list-header-accent {
+  border-color: color-mix(in srgb, var(--list-color) 38%, var(--line));
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--list-color) 16%, transparent) 0%,
+      color-mix(in srgb, var(--list-color) 4%, transparent) 36%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 70% 80% at 15% 0%,
+      color-mix(in srgb, var(--list-color) 14%, transparent) 0%,
+      transparent 70%
+    );
+}
+
+.list-thumb-empty {
+  border-color: color-mix(in srgb, var(--list-color) 28%, var(--line));
+  background-color: color-mix(in srgb, var(--list-color) 6%, var(--bg));
+}
+
+.list-progress-indicator {
+  background-color: var(--list-color);
+}
+
+.list-badge-dot {
+  background-color: var(--list-color);
 }
 
 /* Original editorial CSS poster artwork */

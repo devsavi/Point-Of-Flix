@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { defaultLibraryRepo } from "@/lib/library/repo";
+import { buildSnapshotFromTmdb } from "@/lib/tmdb/seed";
 import type {
   CreateNoteInput,
   CreatePlanInput,
@@ -19,6 +20,7 @@ import type {
   LibraryRepo,
   LibrarySnapshot,
   ListColorKey,
+  Title,
   UpdateWatchlistInput,
   Watchlist,
 } from "@/lib/library/types";
@@ -54,10 +56,13 @@ interface LibraryContextValue {
     emoji: string,
     titleIds: string[],
   ) => Promise<Watchlist>;
+  upsertTitle: (title: Title) => Promise<Title>;
+  upsertTitles: (titles: Title[]) => Promise<void>;
   exportData: () => Promise<string>;
   importData: (json: string) => Promise<void>;
   resetData: () => Promise<void>;
   getCounts: () => Promise<LibraryCounts>;
+  dataSource: "tmdb" | "mock";
 }
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
@@ -73,17 +78,41 @@ export function LibraryProvider({
   const [snapshot, setSnapshot] = useState<LibrarySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<"tmdb" | "mock">("tmdb");
+  const hydratedTmdbRef = useRef(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      if (!hydratedTmdbRef.current) {
+        const res = await fetch("/api/tmdb/catalog");
+        if (res.ok) {
+          const data = (await res.json()) as { titles?: Title[] };
+          if (Array.isArray(data.titles) && data.titles.length > 0) {
+            const tmdbSnapshot = buildSnapshotFromTmdb(data.titles);
+            const next = await repoRef.current.replaceSnapshot(tmdbSnapshot);
+            hydratedTmdbRef.current = true;
+            setDataSource("tmdb");
+            setSnapshot(next);
+            return;
+          }
+        }
+        setDataSource("mock");
+      }
       const next = await repoRef.current.getSnapshot();
       setSnapshot(next);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load your library data.",
-      );
+      // Fall back gracefully to local mock snapshot if TMDB is unreachable
+      try {
+        const fallback = await repoRef.current.getSnapshot();
+        setDataSource("mock");
+        setSnapshot(fallback);
+      } catch {
+        setError(
+          err instanceof Error ? err.message : "Could not load your library data.",
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -233,6 +262,24 @@ export function LibraryProvider({
     [refreshSilently],
   );
 
+  const upsertTitle = useCallback(
+    async (title: Title) => {
+      const saved = await repoRef.current.upsertTitle(title);
+      await refreshSilently();
+      return saved;
+    },
+    [refreshSilently],
+  );
+
+  const upsertTitles = useCallback(
+    async (titles: Title[]) => {
+      if (titles.length === 0) return;
+      await repoRef.current.upsertTitles(titles);
+      await refreshSilently();
+    },
+    [refreshSilently],
+  );
+
   const exportData = useCallback(() => repoRef.current.exportData(), []);
 
   const importData = useCallback(async (json: string) => {
@@ -269,10 +316,13 @@ export function LibraryProvider({
       createNote,
       deleteNote,
       saveSharedListCopy,
+      upsertTitle,
+      upsertTitles,
       exportData,
       importData,
       resetData,
       getCounts,
+      dataSource,
     }),
     [
       snapshot,
@@ -294,10 +344,13 @@ export function LibraryProvider({
       createNote,
       deleteNote,
       saveSharedListCopy,
+      upsertTitle,
+      upsertTitles,
       exportData,
       importData,
       resetData,
       getCounts,
+      dataSource,
     ],
   );
 

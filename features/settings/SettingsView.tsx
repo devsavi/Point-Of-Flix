@@ -101,7 +101,7 @@ export function SettingsView() {
 
   const handleReset = async () => {
     await resetData();
-    toast.success("Library reset to starter sample data");
+    toast.success("All user data cleared");
   };
 
   const deleteSummary = counts
@@ -223,8 +223,8 @@ export function SettingsView() {
         <section className="rounded-[24px] border border-status-danger/30 bg-status-danger-bg p-6">
           <h2 className="font-display text-2xl text-text">Reset library</h2>
           <p className="mt-1 text-sm text-text">
-            Restore {APP_NAME} to its initial sample catalog. This replaces your
-            current session state immediately.
+            Clear all of your watchlists, progress, watch events, plans, notes,
+            and favorites to return {APP_NAME} to a clean initial state.
           </p>
 
           <AlertDialog>
@@ -242,8 +242,8 @@ export function SettingsView() {
                   <strong className="font-semibold text-text">
                     {deleteSummary}
                   </strong>{" "}
-                  and replace them with the original starter mock dataset. Export
-                  a JSON backup first if you want to keep your changes.
+                  and return the app to its empty initial state. Export a JSON
+                  backup first if you want to keep your changes.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

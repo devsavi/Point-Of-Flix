@@ -150,6 +150,40 @@ export function getContinueWatching(snapshot: LibrarySnapshot): Array<{
     });
 }
 
+export function getLatestTitles(
+  snapshot: LibrarySnapshot,
+  limit = 6,
+): Array<{
+  title: Title;
+  progress: TitleProgress;
+}> {
+  const trendingPool = snapshot.titles.filter(
+    (t) => typeof t.trending_rank === "number",
+  );
+  const pool = trendingPool.length > 0 ? trendingPool : snapshot.titles;
+
+  const byTrending = (a: Title, b: Title) =>
+    (a.trending_rank ?? 999) - (b.trending_rank ?? 999) ||
+    (b.release_date || "").localeCompare(a.release_date || "") ||
+    b.year - a.year ||
+    b.rating - a.rating;
+
+  const movies = pool.filter((t) => t.type === "movie").sort(byTrending);
+  const series = pool.filter((t) => t.type === "tv").sort(byTrending);
+
+  const interleaved: Title[] = [];
+  const maxLen = Math.max(movies.length, series.length);
+  for (let i = 0; i < maxLen && interleaved.length < limit; i += 1) {
+    if (movies[i]) interleaved.push(movies[i]!);
+    if (series[i] && interleaved.length < limit) interleaved.push(series[i]!);
+  }
+
+  return interleaved.map((title) => ({
+    title,
+    progress: getTitleProgress(snapshot, title),
+  }));
+}
+
 export function getTotalWatchedMinutes(snapshot: LibrarySnapshot): number {
   return snapshot.watch_events.reduce((sum, ev) => sum + ev.minutes, 0);
 }
@@ -186,29 +220,59 @@ export function getTonightsPick(snapshot: LibrarySnapshot): {
   reason: string;
   progress: TitleProgress;
 } | null {
-  const inProgress = getContinueWatching(snapshot);
-  if (inProgress[1]) {
-    return {
-      title: inProgress[1].title,
-      reason: `Under ${inProgress[1].progress.nextEpisode?.runtime ?? inProgress[1].title.runtime} min to continue where you stopped`,
-      progress: inProgress[1].progress,
-    };
-  }
-  const planned = snapshot.titles.find((t) => getTitleProgress(snapshot, t).percent === 0);
-  if (planned) {
-    return {
-      title: planned,
-      reason: `Highest-rated unwatched pick (${planned.rating.toFixed(1)})`,
-      progress: getTitleProgress(snapshot, planned),
-    };
-  }
-  const fallback = snapshot.titles[0];
-  if (!fallback) return null;
-  return {
-    title: fallback,
-    reason: "Rewatch a favorite tonight",
-    progress: getTitleProgress(snapshot, fallback),
+  return getTonightsPicks(snapshot, 1)[0] ?? null;
+}
+
+export function getTonightsPicks(
+  snapshot: LibrarySnapshot,
+  limit = 5,
+): Array<{
+  title: Title;
+  reason: string;
+  progress: TitleProgress;
+}> {
+  const trendingPool = snapshot.titles.filter(
+    (t) => typeof t.trending_rank === "number",
+  );
+  const pool = trendingPool.length > 0 ? trendingPool : snapshot.titles;
+
+  const byLatest = (a: Title, b: Title) => {
+    const dateDiff = (b.release_date || "").localeCompare(a.release_date || "");
+    if (dateDiff !== 0) return dateDiff;
+    return b.year - a.year;
   };
+  const byRating = (a: Title, b: Title) =>
+    b.rating - a.rating || byLatest(a, b);
+
+  const recentSeries = pool
+    .filter((t) => t.type === "tv")
+    .sort(byLatest)
+    .slice(0, Math.max(limit * 2, 10))
+    .sort(byRating);
+
+  const chosen: Title[] = recentSeries.slice(0, limit);
+
+  if (chosen.length < limit) {
+    const seen = new Set(chosen.map((t) => t.id));
+    const fallback = pool
+      .filter((t) => !seen.has(t.id))
+      .sort(byLatest)
+      .slice(0, Math.max(limit * 2, 10))
+      .sort(byRating);
+    for (const item of fallback) {
+      if (chosen.length >= limit) break;
+      chosen.push(item);
+    }
+  }
+
+  return chosen.map((title) => ({
+    title,
+    reason:
+      title.type === "tv"
+        ? `High-rated recent series · ${title.rating.toFixed(1)}`
+        : `High-rated recent film · ${title.rating.toFixed(1)}`,
+    progress: getTitleProgress(snapshot, title),
+  }));
 }
 
 function countWatchDaysInRange(

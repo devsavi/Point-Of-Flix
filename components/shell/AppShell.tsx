@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -35,8 +35,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { APP_NAME, NAV_ITEMS } from "@/lib/brand";
-import { posterClassName } from "@/lib/library/art";
+import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import type { Title } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
 
 const MOBILE_ICONS: Record<string, typeof Home> = {
@@ -59,14 +60,57 @@ function SearchDialog({
   open: boolean;
   onOpenChange: (next: boolean) => void;
 }) {
-  const { snapshot } = useLibrary();
+  const { snapshot, upsertTitles } = useLibrary();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [remoteResults, setRemoteResults] = useState<Title[]>([]);
+  const [searching, setSearching] = useState(false);
 
-  const results = useMemo(() => {
+  const trimmedQuery = query.trim();
+
+  useEffect(() => {
+    if (!open || trimmedQuery.length < 2) {
+      setRemoteResults([]);
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/tmdb/search?q=${encodeURIComponent(trimmedQuery)}&type=all`,
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { titles?: Title[] };
+        if (cancelled || !Array.isArray(data.titles)) return;
+        setRemoteResults(data.titles);
+        await upsertTitles(data.titles);
+      } catch {
+        // Ignore live search errors and fall back to local catalog matches
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, trimmedQuery, upsertTitles]);
+
+  const trendingSearches = useMemo(() => {
     if (!snapshot) return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return snapshot.titles.slice(0, 6);
+    const trending = snapshot.titles
+      .filter((t) => typeof t.trending_rank === "number")
+      .sort((a, b) => (a.trending_rank ?? 999) - (b.trending_rank ?? 999));
+    return (trending.length > 0 ? trending : snapshot.titles).slice(0, 6);
+  }, [snapshot]);
+
+  const localResults = useMemo(() => {
+    if (!snapshot || !trimmedQuery) return [];
+    const q = trimmedQuery.toLowerCase();
     return snapshot.titles
       .filter(
         (t) =>
@@ -75,14 +119,25 @@ function SearchDialog({
           t.genres.some((g) => g.toLowerCase().includes(q)),
       )
       .slice(0, 8);
-  }, [snapshot, query]);
+  }, [snapshot, trimmedQuery]);
+
+  const results = useMemo(() => {
+    if (!trimmedQuery) return trendingSearches;
+    if (remoteResults.length === 0) return localResults;
+    const seen = new Set(remoteResults.map((t) => t.id));
+    return [
+      ...remoteResults,
+      ...localResults.filter((t) => !seen.has(t.id)),
+    ].slice(0, 10);
+  }, [trimmedQuery, trendingSearches, remoteResults, localResults]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const trimmed = query.trim();
     onOpenChange(false);
     router.push(
-      trimmed ? `/discover?q=${encodeURIComponent(trimmed)}` : "/discover",
+      trimmedQuery
+        ? `/discover?q=${encodeURIComponent(trimmedQuery)}`
+        : "/discover",
     );
   };
 
@@ -118,10 +173,21 @@ function SearchDialog({
           </button>
         </form>
 
+        <div className="flex items-center justify-between px-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            {trimmedQuery ? "Search results" : "Trending searches"}
+          </p>
+          {searching ? (
+            <p className="text-[11px] text-muted">Searching...</p>
+          ) : null}
+        </div>
+
         <div className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
           {results.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted">
-              No titles match “{query}”.
+              {searching
+                ? `Searching for “${trimmedQuery}”...`
+                : `No titles match “${trimmedQuery}”.`}
             </p>
           ) : (
             results.map((title) => {
@@ -136,12 +202,10 @@ function SearchDialog({
                   onClick={() => onOpenChange(false)}
                   className="flex items-center gap-3 rounded-[14px] border border-transparent p-2 transition-colors hover:border-line hover:bg-surface"
                 >
-                  <div
-                    className={cn(
-                      posterClassName(title.art),
-                      "h-14 w-10 shrink-0 rounded-[8px]",
-                    )}
-                    aria-hidden="true"
+                  <PosterArtwork
+                    title={title}
+                    size="w185"
+                    className="h-14 w-10 shrink-0 rounded-[8px]"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-text">
@@ -154,7 +218,7 @@ function SearchDialog({
                       <span aria-hidden="true">·</span>
                       <Star
                         size={11}
-                        className="fill-accent text-accent"
+                        className="fill-star text-star"
                         aria-hidden="true"
                       />
                       <span>{title.rating.toFixed(1)}</span>

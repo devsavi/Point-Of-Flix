@@ -30,12 +30,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { APP_NAME, APP_SLUG } from "@/lib/brand";
 import {
   listSwatchClassName,
   posterClassName,
   resolvePosterColors,
 } from "@/lib/library/art";
+import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
 import {
   getListCoverage,
@@ -169,7 +171,7 @@ function ShareInner() {
     const pad = Math.round(dim.w * 0.08);
     ctx.fillStyle = fg;
     ctx.font = `600 ${Math.round(dim.w * 0.032)}px system-ui, sans-serif`;
-    ctx.fillText(`${APP_NAME} · ${selectedList.emoji}`, pad, pad + 24);
+    ctx.fillText(APP_NAME, pad, pad + 24);
 
     ctx.font = `700 ${Math.round(dim.w * 0.072)}px Georgia, serif`;
     ctx.fillText(selectedList.name.slice(0, 26), pad, pad + 104);
@@ -295,13 +297,14 @@ function ShareInner() {
             <div>
               <div className="flex items-center gap-3">
                 <span
-                  className={cn(
-                    listSwatchClassName(selectedList.color),
-                    "grid h-12 w-12 place-items-center rounded-full text-2xl",
-                  )}
+                  className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-bg shadow-sm"
                   aria-hidden="true"
                 >
-                  {selectedList.emoji}
+                  <ListIcon
+                    icon={selectedList.emoji}
+                    color={selectedList.color}
+                    className="h-10 w-12"
+                  />
                 </span>
                 <Badge variant="outline">Shared via {APP_NAME}</Badge>
               </div>
@@ -331,11 +334,10 @@ function ShareInner() {
                   key={title.id}
                   className="rounded-[18px] border border-line bg-bg p-2"
                 >
-                  <div
-                    className={cn(
-                      posterClassName(title.art),
-                      "aspect-[2/3] w-full rounded-[12px]",
-                    )}
+                  <PosterArtwork
+                    title={title}
+                    size="w342"
+                    className="aspect-[2/3] w-full rounded-[12px]"
                   >
                     <div className="poster-gradient-scrim absolute inset-x-0 bottom-0 p-3 pt-10">
                       <p className="font-display text-lg leading-tight">
@@ -345,7 +347,7 @@ function ShareInner() {
                         {title.year} · {prog.percent}%
                       </p>
                     </div>
-                  </div>
+                  </PosterArtwork>
                 </div>
               );
             })}
@@ -368,7 +370,7 @@ function ShareInner() {
                 <SelectContent>
                   {snapshot.watchlists.map((list) => (
                     <SelectItem key={list.id} value={list.id}>
-                      {list.emoji} {list.name}
+                      {list.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -558,8 +560,15 @@ function ShareInner() {
                     <Share2 size={13} aria-hidden="true" />
                     {APP_NAME}
                   </span>
-                  <span className="text-xl leading-none" aria-hidden="true">
-                    {selectedList.emoji}
+                  <span
+                    className="grid h-9 w-10 place-items-center rounded-xl border border-line/70 bg-bg/90"
+                    aria-hidden="true"
+                  >
+                    <ListIcon
+                      icon={selectedList.emoji}
+                      color={selectedList.color}
+                      className="h-7 w-8"
+                    />
                   </span>
                 </div>
 
@@ -595,19 +604,18 @@ function ShareInner() {
                     )}
                   >
                     {titles.slice(0, 4).map((title) => (
-                      <div
+                      <PosterArtwork
                         key={title.id}
-                        className={cn(
-                          posterClassName(title.art),
-                          "min-h-0 h-full w-full rounded-[12px]",
-                        )}
+                        title={title}
+                        size="w342"
+                        className="min-h-0 h-full w-full rounded-[12px]"
                       >
                         <div className="poster-gradient-scrim absolute inset-x-0 bottom-0 p-2 pt-8">
                           <p className="truncate font-display text-xs sm:text-sm">
                             {title.name}
                           </p>
                         </div>
-                      </div>
+                      </PosterArtwork>
                     ))}
                   </div>
                 ) : template === "ranking" ? (
@@ -631,14 +639,14 @@ function ShareInner() {
                         <span className="w-6 shrink-0 font-display text-base tabular-nums sm:text-lg">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <div
-                          className={cn(
-                            posterClassName(title.art),
+                        <PosterArtwork
+                          title={title}
+                          size="w185"
+                          className={
                             format === "16:9"
                               ? "h-7 w-5 shrink-0 rounded-[4px]"
-                              : "h-9 w-7 shrink-0 rounded-[6px]",
-                          )}
-                          aria-hidden="true"
+                              : "h-9 w-7 shrink-0 rounded-[6px]"
+                          }
                         />
                         <span className="min-w-0 truncate text-sm font-semibold">
                           {title.name}
