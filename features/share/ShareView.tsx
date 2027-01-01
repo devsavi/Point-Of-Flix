@@ -14,6 +14,7 @@ import {
   Share2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NoListToShareIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
@@ -99,6 +100,7 @@ function ShareInner() {
     return (
       <div className="container-reel py-14">
         <EmptyState
+          icon={<NoListToShareIcon className="text-text" />}
           title="No list to share yet"
           description="Create a watchlist first, then return here to design and share a card."
           actionLabel="Go to Lists"

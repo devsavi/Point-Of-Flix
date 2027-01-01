@@ -134,3 +134,75 @@ export function NoPlansIcon({
     </svg>
   );
 }
+
+export function NoListToShareIcon({
+  className,
+  ...props
+}: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 96 80"
+      width={96}
+      height={80}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <rect x="17" y="8" width="46" height="60" rx="10" fill="var(--surface)" />
+      <path d="M27 23h1M27 35h1M27 47h1" opacity=".35" strokeWidth={5} />
+      <path d="M36 23h17M36 35h17M36 47h5" opacity=".2" strokeWidth={5} />
+      <circle cx="64" cy="56" r="18" fill="var(--surface)" stroke="none" />
+      <circle cx="64" cy="56" r="13" fill="var(--accent)" stroke="var(--accent)" />
+      <g stroke="var(--on-accent)" strokeWidth={2}>
+        <path d="M59.5 56L68 51M59.5 56L68 61" />
+        <g fill="var(--on-accent)">
+          <circle cx="59.5" cy="56" r="2.2" />
+          <circle cx="68" cy="51" r="2.2" />
+          <circle cx="68" cy="61" r="2.2" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export function NoNotesIcon({
+  className,
+  ...props
+}: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 96 80"
+      width={96}
+      height={80}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path
+        d="M25 8h26l12 12v40a8 8 0 0 1-8 8H25a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z"
+        fill="var(--surface)"
+      />
+      <path d="M51 8v8a4 4 0 0 0 4 4h8" />
+      <path d="M27 30h25M27 42h20M27 54h8" opacity=".2" strokeWidth={5} />
+      <circle cx="64" cy="56" r="18" fill="var(--surface)" stroke="none" />
+      <circle cx="64" cy="56" r="13" fill="var(--accent)" stroke="var(--accent)" />
+      <path
+        d="M58 62l1.5-5 8-8 3.5 3.5-8 8z M65 51.5l3.5 3.5"
+        stroke="var(--on-accent)"
+        strokeWidth={2}
+      />
+    </svg>
+  );
+}

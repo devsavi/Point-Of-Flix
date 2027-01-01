@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NoNotesIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
@@ -852,6 +853,7 @@ export function TitleDetailView({
 
             {notes.length === 0 ? (
               <EmptyState
+                icon={<NoNotesIcon className="text-text" />}
                 title="No notes yet"
                 description="Capture thoughts on cinematography, plot twists, or favorite lines above."
               />

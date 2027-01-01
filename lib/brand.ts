@@ -40,9 +40,6 @@ export const FOOTER_COLUMNS = [
   },
   {
     title: "Library",
-    links: [
-      { label: "Settings", href: "/settings" },
-      { label: "Component kit", href: "/kit" },
-    ],
+    links: [{ label: "Settings", href: "/settings" }],
   },
 ] as const;

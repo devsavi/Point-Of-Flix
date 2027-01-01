@@ -305,7 +305,7 @@ export function HomeView() {
                       <PosterArtwork
                         title={tonightsPick.title}
                         size="w185"
-                        className="hidden h-28 w-20 shrink-0 rounded-[12px] sm:block"
+                        className="h-28 w-20 shrink-0 rounded-[12px]"
                       />
                     </div>
 
