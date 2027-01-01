@@ -113,6 +113,10 @@ export function getListTitles(snapshot: LibrarySnapshot, listId: string): Title[
 
 export function getListCoverage(snapshot: LibrarySnapshot, listId: string): ListCoverage {
   const titles = getListTitles(snapshot, listId);
+  return computeTitlesCoverage(snapshot, titles);
+}
+
+function computeTitlesCoverage(snapshot: LibrarySnapshot, titles: Title[]): ListCoverage {
   let watchedUnits = 0;
   let totalUnits = 0;
   let remainingMinutes = 0;
@@ -134,6 +138,19 @@ export function getListCoverage(snapshot: LibrarySnapshot, listId: string): List
     remainingMinutes,
     completedTitles,
   };
+}
+
+export function getFavoriteTitles(snapshot: LibrarySnapshot): Title[] {
+  const titleMap = new Map(snapshot.titles.map((t) => [t.id, t]));
+  return snapshot.tracking
+    .filter((tr) => tr.favorite)
+    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""))
+    .map((tr) => titleMap.get(tr.title_id))
+    .filter((t): t is Title => Boolean(t));
+}
+
+export function getFavoritesCoverage(snapshot: LibrarySnapshot): ListCoverage {
+  return computeTitlesCoverage(snapshot, getFavoriteTitles(snapshot));
 }
 
 export function getContinueWatching(snapshot: LibrarySnapshot): Array<{

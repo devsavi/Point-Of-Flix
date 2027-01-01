@@ -80,13 +80,13 @@ export function PosterCard({
                 : `Add ${title.name} to favorites`
             }
             aria-pressed={favorite}
-            className="poster-badge absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full backdrop-blur-sm transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="poster-badge absolute right-2 top-2 grid h-11 w-11 cursor-pointer place-items-center rounded-full backdrop-blur-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Heart
               size={16}
               strokeWidth={1.9}
               aria-hidden="true"
-              className={favorite ? "fill-accent text-accent" : ""}
+              className={favorite ? "fill-red-500 text-red-500" : ""}
             />
           </button>
         ) : null}

@@ -431,6 +431,7 @@ export function TitleDetailView({
                 type="button"
                 variant="outline"
                 size="icon"
+                className="cursor-pointer"
                 aria-label={
                   tracking?.favorite
                     ? `Remove ${title.name} from favorites`
@@ -442,7 +443,7 @@ export function TitleDetailView({
                 <Heart
                   size={17}
                   className={
-                    tracking?.favorite ? "fill-accent text-accent" : ""
+                    tracking?.favorite ? "fill-red-500 text-red-500" : ""
                   }
                   aria-hidden="true"
                 />

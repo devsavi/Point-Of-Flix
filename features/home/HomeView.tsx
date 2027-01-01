@@ -33,6 +33,7 @@ import { listAccentClassName, listSwatchClassName } from "@/lib/library/art";
 import { useLibrary } from "@/lib/library/LibraryContext";
 import {
   getContinueWatching,
+  getFavoriteTitles,
   getLatestTitles,
   getListCoverage,
   getListTitles,
@@ -78,6 +79,11 @@ export function HomeView() {
     dragFree: true,
     containScroll: "trimSnaps",
   });
+  const [favoritesRef] = useEmblaCarousel({
+    align: "start",
+    dragFree: true,
+    containScroll: "trimSnaps",
+  });
 
   const trendingItems = useMemo(() => {
     if (!snapshot) return [];
@@ -93,6 +99,11 @@ export function HomeView() {
 
   const tonightsPicks = useMemo(
     () => (snapshot ? getTonightsPicks(snapshot, 5) : []),
+    [snapshot],
+  );
+
+  const favoriteTitles = useMemo(
+    () => (snapshot ? getFavoriteTitles(snapshot) : []),
     [snapshot],
   );
 
@@ -538,6 +549,47 @@ export function HomeView() {
           </>
         )}
       </section>
+
+      {/* Your favorites (only shown when at least one title is hearted) */}
+      {favoriteTitles.length > 0 ? (
+        <section className="container-reel section-gap">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="type-section text-text">Your favorites</h2>
+            <ArrowButton label="View all" href="/lists/favorites" />
+          </div>
+
+          {/* Swipeable Embla row on small screens */}
+          <div className="mt-8 md:hidden" ref={favoritesRef}>
+            <div className="flex gap-4">
+              {favoriteTitles.slice(0, 8).map((title) => (
+                <div key={title.id} className="min-w-0 shrink-0 basis-[76%]">
+                  <PosterCard
+                    title={title}
+                    progress={getTitleProgress(snapshot, title)}
+                    favorite
+                    onFavorite={(t) => void toggleFavorite(t.id)}
+                    badge={title.type === "movie" ? "Film" : "Series"}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Clean 4-column grid on desktop */}
+          <div className="mt-8 hidden grid-cols-2 gap-4 md:grid lg:grid-cols-4">
+            {favoriteTitles.slice(0, 4).map((title) => (
+              <PosterCard
+                key={title.id}
+                title={title}
+                progress={getTitleProgress(snapshot, title)}
+                favorite
+                onFavorite={(t) => void toggleFavorite(t.id)}
+                badge={title.type === "movie" ? "Film" : "Series"}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* Your lists (Tilted carousel) */}
       <section className="container-reel section-gap">
