@@ -162,11 +162,14 @@ export function HomeView() {
 
   const handleHeroNextEpisode = async (entry: HeroSlideEntry) => {
     const nextEp = entry.progress.nextEpisode;
-    if (nextEp) {
+    if (!nextEp) return;
+    try {
       await toggleEpisodeWatched(entry.title.id, nextEp.id);
       toast.success(
         `Marked S${nextEp.season_number}E${nextEp.episode_number} “${nextEp.name}” watched`,
       );
+    } catch {
+      toast.error("Could not update episode progress.");
     }
   };
 

@@ -295,7 +295,7 @@ export function PlannerView() {
     a.href = url;
     a.download = `${APP_SLUG}-watch-plans.ics`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success("Downloaded .ics calendar file");
   };
 

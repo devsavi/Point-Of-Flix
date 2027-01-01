@@ -3,10 +3,13 @@ import { searchTmdbPaginated } from "@/lib/tmdb/server";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q") ?? "";
+  const query = (searchParams.get("q") ?? "").slice(0, 200);
   const typeParam = searchParams.get("type") ?? "all";
   const pageParam = Number(searchParams.get("page") ?? "1");
-  const page = Number.isFinite(pageParam) && pageParam >= 1 ? Math.floor(pageParam) : 1;
+  const page =
+    Number.isFinite(pageParam) && pageParam >= 1
+      ? Math.min(500, Math.floor(pageParam))
+      : 1;
   const type =
     typeParam === "movie" || typeParam === "tv" ? typeParam : "all";
 

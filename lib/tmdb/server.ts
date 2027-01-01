@@ -107,6 +107,15 @@ function getAuthHeadersAndParams(): {
   );
 }
 
+export class TmdbApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "TmdbApiError";
+    this.status = status;
+  }
+}
+
 async function tmdbFetch<T>(
   path: string,
   query: Record<string, string | number | undefined> = {},
@@ -130,7 +139,10 @@ async function tmdbFetch<T>(
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`TMDB request failed (${res.status}) for ${path}: ${text}`);
+    throw new TmdbApiError(
+      `TMDB request failed (${res.status}) for ${path}: ${text}`,
+      res.status,
+    );
   }
 
   return (await res.json()) as T;
@@ -162,20 +174,29 @@ function formatLanguage(code: string | undefined): string {
 }
 
 function extractYear(dateStr: string | undefined): number {
-  if (!dateStr) return new Date().getFullYear();
+  if (!dateStr) return 0;
   const y = Number(dateStr.slice(0, 4));
-  return Number.isFinite(y) && y > 1800 ? y : new Date().getFullYear();
+  return Number.isFinite(y) && y > 1800 ? y : 0;
 }
 
 function mapStatus(
   rawStatus: string | undefined,
   type: MediaType,
+  rawType?: string,
 ): Title["status"] {
   if (type === "movie") return "Released";
-  const lower = (rawStatus ?? "").toLowerCase();
-  if (lower.includes("returning")) return "Returning Series";
-  if (lower.includes("ended") || lower.includes("canceled")) return "Ended";
-  if (lower.includes("miniseries") || lower.includes("mini")) return "Mini-Series";
+  const statusLower = (rawStatus ?? "").toLowerCase();
+  const typeLower = (rawType ?? "").toLowerCase();
+  if (statusLower.includes("ended") || statusLower.includes("canceled")) {
+    return "Ended";
+  }
+  if (typeLower.includes("miniseries") || typeLower.includes("mini")) {
+    return "Mini-Series";
+  }
+  if (statusLower.includes("returning")) return "Returning Series";
+  if (statusLower.includes("miniseries") || statusLower.includes("mini")) {
+    return "Mini-Series";
+  }
   return "Returning Series";
 }
 
@@ -515,6 +536,10 @@ function mapTvDetail(
     data.origin_country?.slice(0, 2).join(" / ") ||
     "International";
 
+  const totalSeasons = (data.seasons ?? []).filter(
+    (s) => s.season_number >= 1 && s.episode_count > 0,
+  ).length;
+
   return {
     id: titleId,
     tmdb_id: data.id,
@@ -534,7 +559,7 @@ function mapTvDetail(
     runtime: avgRuntime,
     language: formatLanguage(data.original_language),
     country,
-    status: mapStatus(data.type || data.status, "tv"),
+    status: mapStatus(data.status, "tv", data.type),
     director_or_creator: creator,
     poster_path: data.poster_path ?? null,
     backdrop_path: data.backdrop_path ?? null,
@@ -548,6 +573,7 @@ function mapTvDetail(
     ),
     cast: mapCast(data.credits),
     seasons,
+    total_seasons: totalSeasons,
     trending_rank: trendingRank,
   };
 }
@@ -735,9 +761,12 @@ export interface TmdbPaginatedResult {
   totalResults: number;
 }
 
-async function enrichTitlesWithCardDetails(titles: Title[]): Promise<Title[]> {
+async function enrichTitlesWithCardDetails(
+  titles: Title[],
+  limit = 12,
+): Promise<Title[]> {
   if (titles.length === 0) return titles;
-  const maxToEnrich = Math.min(titles.length, 12);
+  const maxToEnrich = Math.min(titles.length, limit);
   const head = titles.slice(0, maxToEnrich);
   const results = await settleWithConcurrency<Title, TmdbMovieDetail | TmdbTvDetail>(
     head,
@@ -1061,7 +1090,7 @@ export async function searchTmdbPaginated(
     baseTitles.push(title);
   }
 
-  const enrichedHead = await enrichTitlesWithCardDetails(baseTitles.slice(0, 20));
+  const enrichedHead = await enrichTitlesWithCardDetails(baseTitles.slice(0, 20), 20);
   const titles = [...enrichedHead, ...baseTitles.slice(20)];
 
   return {

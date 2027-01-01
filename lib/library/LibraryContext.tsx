@@ -129,24 +129,20 @@ export function LibraryProvider({
           }
         }
         const fallback = await repoRef.current.getSnapshot();
-        const savedFallback = await repoRef.current.replaceSnapshot(fallback);
         hydratedTmdbRef.current = true;
         setDataSource("mock");
-        setSnapshot(savedFallback);
+        setSnapshot(fallback);
         return;
       }
       const next = await repoRef.current.getSnapshot();
       setSnapshot(next);
     } catch (err) {
-      // Fall back gracefully to local snapshot if TMDB is unreachable
+      // Fall back gracefully to local snapshot in memory without persisting mock data
       try {
         const fallback = await repoRef.current.getSnapshot();
-        const savedFallback = hydratedTmdbRef.current
-          ? fallback
-          : await repoRef.current.replaceSnapshot(fallback);
         hydratedTmdbRef.current = true;
         setDataSource("mock");
-        setSnapshot(savedFallback);
+        setSnapshot(fallback);
       } catch {
         setError(
           err instanceof Error ? err.message : "Could not load your library data.",

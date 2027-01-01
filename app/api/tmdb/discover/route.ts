@@ -6,7 +6,9 @@ export async function GET(request: Request) {
   const typeParam = searchParams.get("type") ?? "all";
   const pageParam = Number(searchParams.get("page") ?? "1");
   const page =
-    Number.isFinite(pageParam) && pageParam >= 1 ? Math.floor(pageParam) : 1;
+    Number.isFinite(pageParam) && pageParam >= 1
+      ? Math.min(500, Math.floor(pageParam))
+      : 1;
   const type =
     typeParam === "movie" || typeParam === "tv" ? typeParam : "all";
 

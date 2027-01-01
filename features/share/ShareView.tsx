@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { useEffect, Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -33,7 +33,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { APP_NAME, APP_SLUG, SITE_URL } from "@/lib/brand";
-import { resolvePosterColors } from "@/lib/library/art";
+import { LIST_COLOR_OPTIONS, resolvePosterColors } from "@/lib/library/art";
 import { getTmdbPosterUrl } from "@/lib/tmdb/images";
 import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
@@ -80,6 +80,8 @@ function encodeSharedPayload(payload: SharedListPayload): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+const VALID_LIST_COLORS = new Set<string>(LIST_COLOR_OPTIONS.map((opt) => opt.key));
+
 function decodeSharedPayload(raw: string | null): SharedListPayload | null {
   if (!raw) return null;
   try {
@@ -91,11 +93,15 @@ function decodeSharedPayload(raw: string | null): SharedListPayload | null {
     if (parsed.v !== 1 || typeof parsed.n !== "string" || !Array.isArray(parsed.t)) {
       return null;
     }
+    const color: ListColorKey =
+      typeof parsed.c === "string" && VALID_LIST_COLORS.has(parsed.c)
+        ? (parsed.c as ListColorKey)
+        : "violet";
     return {
       v: 1,
       n: parsed.n,
       d: typeof parsed.d === "string" ? parsed.d : "",
-      c: (typeof parsed.c === "string" ? parsed.c : "violet") as ListColorKey,
+      c: color,
       e: typeof parsed.e === "string" ? parsed.e : "action",
       t: parsed.t.filter(
         (item): item is SharedTitleStub =>
@@ -199,6 +205,13 @@ function ShareInner() {
   const [previewReceive, setPreviewReceive] = useState(
     isReceiveMode || Boolean(incomingPayload),
   );
+
+  useEffect(() => {
+    if (initialListId) {
+      setSelectedListId(initialListId);
+    }
+    setPreviewReceive(isReceiveMode || Boolean(incomingPayload));
+  }, [initialListId, isReceiveMode, incomingPayload]);
 
   const selectedList = useMemo<Watchlist | null>(() => {
     if (!snapshot) return null;
@@ -414,7 +427,7 @@ function ShareInner() {
         ctx.fillText(String(idx + 1).padStart(2, "0"), pad, rowY + 34);
         ctx.fillStyle = fg;
         ctx.font = `600 28px system-ui, sans-serif`;
-        ctx.fillText(title.name, pad + 60, rowY + 34);
+        ctx.fillText(title.name, pad + 60, rowY + 34, dim.w - pad * 2 - 60);
       });
     } else {
       ctx.fillStyle = fg;

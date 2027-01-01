@@ -294,9 +294,20 @@ function DiscoverInner() {
   const [visibleCount, setVisibleCount] = useState(DEFAULT_FILTERS.pageSize);
   const [loadingMore, setLoadingMore] = useState(false);
   const autoFetchingRef = useRef(false);
+  const prevTypeRef = useRef(filters.type);
 
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length >= 2;
+
+  useEffect(() => {
+    if (prevTypeRef.current !== filters.type) {
+      prevTypeRef.current = filters.type;
+      setBrowseExtras([]);
+      setBrowsePage(1);
+      setBrowseTotalPages(2);
+      autoFetchingRef.current = false;
+    }
+  }, [filters.type]);
 
   useEffect(() => {
     setVisibleCount(filters.pageSize);
@@ -391,6 +402,7 @@ function DiscoverInner() {
     if (browsePage >= browseTotalPages) return;
     if (typeMatchedBrowseCount >= filters.pageSize) return;
 
+    let cancelled = false;
     const nextPage = browsePage + 1;
     autoFetchingRef.current = true;
     setLoadingMore(true);
@@ -405,6 +417,7 @@ function DiscoverInner() {
             totalPages?: number;
           } | null,
         ) => {
+          if (cancelled) return;
           if (!data || !Array.isArray(data.titles)) return;
           const incoming = data.titles;
           if (incoming.length === 0) {
@@ -423,9 +436,16 @@ function DiscoverInner() {
         // Ignore auto-fill fetch errors
       })
       .finally(() => {
-        autoFetchingRef.current = false;
-        setLoadingMore(false);
+        if (!cancelled) {
+          autoFetchingRef.current = false;
+          setLoadingMore(false);
+        }
       });
+
+    return () => {
+      cancelled = true;
+      autoFetchingRef.current = false;
+    };
   }, [
     loading,
     isSearching,
@@ -452,7 +472,9 @@ function DiscoverInner() {
 
   const years = useMemo(() => {
     if (sourcePool.length === 0) return [];
-    return [...new Set(sourcePool.map((t) => t.year))].sort((a, b) => b - a);
+    return [...new Set(sourcePool.map((t) => t.year).filter((y) => y > 0))].sort(
+      (a, b) => b - a,
+    );
   }, [sourcePool]);
 
   const activeFilterCount = [
@@ -562,9 +584,11 @@ function DiscoverInner() {
             });
             setBrowsePage(data.page ?? nextPage);
             setBrowseTotalPages(data.totalPages ?? nextPage);
+            if (incoming.length > 0) {
+              setVisibleCount(nextVisible);
+            }
           }
         }
-        setVisibleCount(nextVisible);
       }
     } finally {
       setLoadingMore(false);
@@ -662,7 +686,7 @@ function DiscoverInner() {
                 years={years}
                 showPageSize={!isSearching}
                 onChange={updateFilters}
-                onReset={() => setFilters(DEFAULT_FILTERS)}
+                onReset={resetAll}
               />
             </div>
             <Button
@@ -684,7 +708,7 @@ function DiscoverInner() {
           years={years}
           showPageSize={!isSearching}
           onChange={updateFilters}
-          onReset={() => setFilters(DEFAULT_FILTERS)}
+          onReset={resetAll}
         />
       </div>
 

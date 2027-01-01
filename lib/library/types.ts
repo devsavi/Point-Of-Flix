@@ -99,6 +99,7 @@ export interface Title {
   art: PosterArt;
   cast: CastMember[];
   seasons?: Season[];
+  total_seasons?: number;
   trending_rank?: number;
 }
 

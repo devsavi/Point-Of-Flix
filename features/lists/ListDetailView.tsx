@@ -44,7 +44,7 @@ import { NoMatchFoundIcon } from "@/components/empty-state-icons";
 import { ListFormDialog } from "@/features/lists/ListFormDialog";
 import { PlanDialog } from "@/features/planner/PlanDialog";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
-import { listAccentClassName, listSwatchClassName } from "@/lib/library/art";
+import { listAccentClassName } from "@/lib/library/art";
 import { useLibrary } from "@/lib/library/LibraryContext";
 import {
   getListCoverage,

@@ -338,7 +338,10 @@ export function getPlanMetrics(snapshot: LibrarySnapshot, plan: Plan): PlanMetri
 
   let status: PlanMetrics["status"];
   let statusLabel: string;
-  if (remainingUnits === 0) {
+  if (totalUnits === 0) {
+    status = "on-track";
+    statusLabel = "No items yet";
+  } else if (remainingUnits === 0) {
     status = "complete";
     statusLabel = "Completed";
   } else if (daysLeft < 0 || percent + 12 < expectedPercent) {
@@ -362,11 +365,13 @@ export function getPlanMetrics(snapshot: LibrarySnapshot, plan: Plan): PlanMetri
       : "episodes";
 
   const paceLabel =
-    remainingUnits === 0
-      ? "All caught up"
-      : plan.watch_days.length === 7
-        ? `${unitsPerSession} ${unitWord} a day`
-        : `${unitsPerSession} ${unitWord} per watch day`;
+    totalUnits === 0
+      ? "Add titles to start pacing"
+      : remainingUnits === 0
+        ? "All caught up"
+        : plan.watch_days.length === 7
+          ? `${unitsPerSession} ${unitWord} a day`
+          : `${unitsPerSession} ${unitWord} per watch day`;
 
   return {
     plan,
@@ -524,6 +529,9 @@ export function generatePlansIcs(snapshot: LibrarySnapshot, plans: Plan[], appNa
     const metrics = getPlanMetrics(snapshot, plan);
     const start = new Date(`${plan.start_date}T00:00:00`);
     const end = new Date(`${plan.deadline}T00:00:00`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+      continue;
+    }
     const allowed = new Set(plan.watch_days);
     const cursor = new Date(start);
     let added = 0;

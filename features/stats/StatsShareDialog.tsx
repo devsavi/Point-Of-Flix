@@ -947,7 +947,6 @@ export function StatsShareDialog({
 
                   <div className="flex items-center justify-between gap-1.5 pt-1">
                     {featuredPreview.slice(0, 4).map((m) => (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         key={m.id}
                         src={getMilestoneSvgPaths(m.assetGroup, m.slug, m.earnedTier ?? "locked")[svgTheme]}
@@ -983,7 +982,6 @@ export function StatsShareDialog({
                         className="flex flex-col items-center rounded-xl border p-2 text-center"
                         style={{ backgroundColor: palette.surface, borderColor: palette.line }}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={getMilestoneSvgPaths(m.assetGroup, m.slug, m.earnedTier ?? "locked")[svgTheme]}
                           alt={m.name}

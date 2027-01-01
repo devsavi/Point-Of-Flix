@@ -77,7 +77,7 @@ export function SettingsView() {
     link.href = url;
     link.download = `${APP_SLUG}-library-backup.json`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success("Exported library JSON");
   };
 
@@ -164,8 +164,8 @@ export function SettingsView() {
             Export & import data
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Your library sits behind a swappable repository interface so moving
-            to IndexedDB (Dexie) later keeps the exact same backup format.
+            Your library is stored locally in your browser using IndexedDB.
+            Export a JSON backup anytime to move or restore your data.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">

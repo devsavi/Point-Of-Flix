@@ -35,6 +35,8 @@ export function TiltedCarousel<T extends { id: string }>({
 
   if (!count) return null;
 
+  const safeIndex = ((index % count) + count) % count;
+
   const go = (direction: number) =>
     setIndex((current) => (current + direction + count) % count);
 
@@ -60,7 +62,7 @@ export function TiltedCarousel<T extends { id: string }>({
         }}
       >
         {items.map((item, itemIndex) => {
-          const offset = getCircularOffset(itemIndex, index, count);
+          const offset = getCircularOffset(itemIndex, safeIndex, count);
           const distance = Math.abs(offset);
           const isCenter = offset === 0;
           const isHidden = distance > 2;
@@ -98,15 +100,13 @@ export function TiltedCarousel<T extends { id: string }>({
               {isCenter ? (
                 <div>{renderItem(item, true)}</div>
               ) : (
-                <button
-                  type="button"
-                  tabIndex={-1}
+                <div
+                  role="presentation"
                   onClick={() => go(offset > 0 ? 1 : -1)}
-                  aria-label={`Show slide ${itemIndex + 1}`}
-                  className="block w-full cursor-pointer rounded-[18px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="block w-full cursor-pointer rounded-[18px] text-left"
                 >
                   {renderItem(item, false)}
-                </button>
+                </div>
               )}
             </motion.div>
           );
@@ -123,7 +123,7 @@ export function TiltedCarousel<T extends { id: string }>({
           <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
         <p className="min-w-[64px] text-center type-small tabular-nums text-muted">
-          {index + 1} / {count}
+          {safeIndex + 1} / {count}
         </p>
         <button
           type="button"

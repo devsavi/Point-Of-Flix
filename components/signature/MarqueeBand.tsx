@@ -67,7 +67,7 @@ export function MarqueeBand({
     "Every episode counts",
     "Plan what you watch",
     "No spoilers, just progress",
-    "Six-day streak alive",
+    "Build your streak",
   ],
   className,
 }: MarqueeBandProps) {

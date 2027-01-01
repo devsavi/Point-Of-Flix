@@ -120,7 +120,6 @@ export function TitleDetailView({
   const [noteSpoiler, setNoteSpoiler] = useState(false);
   const [revealedNotes, setRevealedNotes] = useState<Set<string>>(new Set());
   const [planOpen, setPlanOpen] = useState(false);
-  const [fetchingDetail, setFetchingDetail] = useState(false);
   const [detailFetchFailed, setDetailFetchFailed] = useState(false);
   const [detailRetryCount, setDetailRetryCount] = useState(0);
   const fetchedDetailIdsRef = useRef<Set<string>>(new Set());
@@ -159,7 +158,9 @@ export function TitleDetailView({
       mediaType === "tv" &&
       (!title ||
         !title.seasons ||
-        title.seasons.every((s) => s.episodes.length === 0));
+        title.seasons.every((s) => s.episodes.length === 0) ||
+        (title.total_seasons !== undefined &&
+          title.seasons.length < Math.min(title.total_seasons, 20)));
     const needsCastProfiles =
       Boolean(title) &&
       title!.cast.length > 0 &&
@@ -173,14 +174,14 @@ export function TitleDetailView({
       needsGallery ||
       needsProviders;
     if (!needsEpisodes && !needsDetails) return;
-    if (fetchedDetailIdsRef.current.has(id) || inFlightDetailIdsRef.current.has(id)) {
+    const inFlight = inFlightDetailIdsRef.current;
+    if (fetchedDetailIdsRef.current.has(id) || inFlight.has(id)) {
       return;
     }
 
     let cancelled = false;
-    inFlightDetailIdsRef.current.add(id);
+    inFlight.add(id);
     setDetailFetchFailed(false);
-    setFetchingDetail(true);
     fetch(`/api/tmdb/title/${mediaType}/${tmdbId}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load title details");
@@ -201,13 +202,12 @@ export function TitleDetailView({
         }
       })
       .finally(() => {
-        inFlightDetailIdsRef.current.delete(id);
-        if (!cancelled) setFetchingDetail(false);
+        inFlight.delete(id);
       });
 
     return () => {
       cancelled = true;
-      inFlightDetailIdsRef.current.delete(id);
+      inFlight.delete(id);
     };
   }, [id, loading, snapshot, title, upsertTitle, detailRetryCount]);
 
@@ -614,7 +614,7 @@ export function TitleDetailView({
         </div>
         <div className="p-6 text-center sm:p-8">
           <p className="font-display text-4xl tabular-nums text-text sm:text-5xl">
-            {isMovie ? 1 : progress.total}
+            {isMovie ? formatRuntime(title.runtime) : progress.total}
           </p>
           <p className="mt-1.5 type-small text-muted">
             {isMovie ? "Feature runtime" : "Total episodes"}

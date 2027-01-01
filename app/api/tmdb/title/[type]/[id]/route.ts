@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { MediaType } from "@/lib/library/types";
-import { fetchTmdbTitleDetail } from "@/lib/tmdb/server";
+import { fetchTmdbTitleDetail, TmdbApiError } from "@/lib/tmdb/server";
 
 export async function GET(
   _request: Request,
@@ -26,6 +26,12 @@ export async function GET(
     });
     return NextResponse.json({ title });
   } catch (err) {
+    if (err instanceof TmdbApiError && err.status === 404) {
+      return NextResponse.json(
+        { error: "Title not found on TMDB." },
+        { status: 404 },
+      );
+    }
     console.error("[TMDB title detail error]", err);
     return NextResponse.json(
       { error: "Failed to load title details from TMDB." },

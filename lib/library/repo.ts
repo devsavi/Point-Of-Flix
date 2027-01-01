@@ -43,18 +43,41 @@ function computeStatus(title: Title, watchedIds: string[]): Tracking["status"] {
   return "watching";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasStringId(value: unknown): boolean {
+  return isRecord(value) && typeof value.id === "string" && value.id.length > 0;
+}
+
 function isValidSnapshot(value: unknown): value is LibrarySnapshot {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<LibrarySnapshot>;
+  if (!isRecord(value)) return false;
+  if (
+    value.version !== undefined &&
+    (typeof value.version !== "number" || !Number.isFinite(value.version) || value.version < 1)
+  ) {
+    return false;
+  }
   return (
-    Array.isArray(candidate.titles) &&
-    Array.isArray(candidate.watchlists) &&
-    Array.isArray(candidate.list_items) &&
-    Array.isArray(candidate.tracking) &&
-    Array.isArray(candidate.watch_events) &&
-    Array.isArray(candidate.plans) &&
-    Array.isArray(candidate.notes) &&
-    Array.isArray(candidate.milestones)
+    Array.isArray(value.titles) &&
+    value.titles.every(hasStringId) &&
+    Array.isArray(value.watchlists) &&
+    value.watchlists.every(hasStringId) &&
+    Array.isArray(value.list_items) &&
+    value.list_items.every(hasStringId) &&
+    Array.isArray(value.tracking) &&
+    value.tracking.every(
+      (t) => isRecord(t) && typeof t.title_id === "string" && Array.isArray(t.watched_episode_ids),
+    ) &&
+    Array.isArray(value.watch_events) &&
+    value.watch_events.every(hasStringId) &&
+    Array.isArray(value.plans) &&
+    value.plans.every(hasStringId) &&
+    Array.isArray(value.notes) &&
+    value.notes.every(hasStringId) &&
+    Array.isArray(value.milestones) &&
+    value.milestones.every(hasStringId)
   );
 }
 
@@ -448,7 +471,8 @@ export class InMemoryLibraryRepo implements LibraryRepo {
       emoji,
     });
     const validIds = new Set(this.state.titles.map((t) => t.id));
-    titleIds
+    const uniqueIds = Array.from(new Set(titleIds));
+    uniqueIds
       .filter((id) => validIds.has(id))
       .forEach((titleId, position) => {
         this.state.list_items.push({
@@ -467,9 +491,25 @@ export class InMemoryLibraryRepo implements LibraryRepo {
     if (idx === -1) {
       this.state.titles.push(clone(title));
     } else {
-      this.state.titles[idx] = clone(title);
+      const existing = this.state.titles[idx]!;
+      this.state.titles[idx] = clone({
+        ...existing,
+        ...title,
+        gallery_images: title.gallery_images ?? existing.gallery_images,
+        watch_providers: title.watch_providers ?? existing.watch_providers,
+        watch_providers_link:
+          title.watch_providers_link !== undefined
+            ? title.watch_providers_link
+            : existing.watch_providers_link,
+        total_seasons: title.total_seasons ?? existing.total_seasons,
+      });
     }
-    return clone(title);
+    const stored = idx === -1 ? title : this.state.titles[idx]!;
+    const tracking = this.state.tracking.find((t) => t.title_id === stored.id);
+    if (tracking) {
+      tracking.status = computeStatus(stored, tracking.watched_episode_ids);
+    }
+    return clone(stored);
   }
 
   async upsertTitles(titles: Title[]): Promise<void> {
@@ -478,14 +518,36 @@ export class InMemoryLibraryRepo implements LibraryRepo {
       if (idx === -1) {
         this.state.titles.push(clone(title));
       } else {
-        // Keep enriched version if the existing one already has seasons/cast
         const existing = this.state.titles[idx]!;
         const existingEpCount =
           existing.seasons?.reduce((sum, s) => sum + s.episodes.length, 0) ?? 0;
         const incomingEpCount =
           title.seasons?.reduce((sum, s) => sum + s.episodes.length, 0) ?? 0;
-        if (incomingEpCount >= existingEpCount && title.cast.length >= existing.cast.length) {
-          this.state.titles[idx] = clone(title);
+        const keepExistingSeasons = existingEpCount > incomingEpCount;
+        const keepExistingCast = existing.cast.length > title.cast.length;
+        const merged: Title = {
+          ...existing,
+          ...title,
+          cast: keepExistingCast ? existing.cast : title.cast,
+          seasons: keepExistingSeasons ? existing.seasons : title.seasons,
+          total_seasons:
+            Math.max(existing.total_seasons ?? 0, title.total_seasons ?? 0) ||
+            undefined,
+          gallery_images:
+            title.gallery_images && title.gallery_images.length > 0
+              ? title.gallery_images
+              : existing.gallery_images,
+          watch_providers:
+            title.watch_providers && title.watch_providers.length > 0
+              ? title.watch_providers
+              : existing.watch_providers,
+          watch_providers_link:
+            title.watch_providers_link ?? existing.watch_providers_link,
+        };
+        this.state.titles[idx] = clone(merged);
+        const tracking = this.state.tracking.find((t) => t.title_id === merged.id);
+        if (tracking) {
+          tracking.status = computeStatus(merged, tracking.watched_episode_ids);
         }
       }
     }
