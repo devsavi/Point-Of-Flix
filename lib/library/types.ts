@@ -265,6 +265,7 @@ export interface LibraryCounts {
  * can later be swapped directly for a Dexie (IndexedDB) implementation.
  */
 export interface LibraryRepo {
+  hydrateFromCache?(): Promise<LibrarySnapshot | null>;
   getSnapshot(): Promise<LibrarySnapshot>;
   getTitles(): Promise<Title[]>;
   getTitleById(id: string): Promise<Title | null>;

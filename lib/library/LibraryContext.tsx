@@ -86,6 +86,36 @@ export function LibraryProvider({
     setError(null);
     try {
       if (!hydratedTmdbRef.current) {
+        const cached = await repoRef.current.hydrateFromCache?.();
+        if (cached) {
+          const isTmdbCached = cached.titles.some((t) =>
+            t.id.startsWith("tmdb-"),
+          );
+          hydratedTmdbRef.current = true;
+          setDataSource(isTmdbCached || cached.titles.length === 0 ? "tmdb" : "mock");
+          setSnapshot(cached);
+          setLoading(false);
+
+          // Refresh TMDB catalog metadata in the background without touching user data
+          if (isTmdbCached || cached.titles.length === 0) {
+            void fetch("/api/tmdb/catalog")
+              .then((res) => (res.ok ? res.json() : null))
+              .then(async (data: { titles?: Title[] } | null) => {
+                if (!data || !Array.isArray(data.titles) || data.titles.length === 0) {
+                  return;
+                }
+                await repoRef.current.upsertTitles(data.titles);
+                const refreshed = await repoRef.current.getSnapshot();
+                setDataSource("tmdb");
+                setSnapshot(refreshed);
+              })
+              .catch(() => {
+                // Keep cached snapshot when offline or if TMDB is unreachable
+              });
+          }
+          return;
+        }
+
         const res = await fetch("/api/tmdb/catalog");
         if (res.ok) {
           const data = (await res.json()) as { titles?: Title[] };
@@ -98,16 +128,25 @@ export function LibraryProvider({
             return;
           }
         }
+        const fallback = await repoRef.current.getSnapshot();
+        const savedFallback = await repoRef.current.replaceSnapshot(fallback);
+        hydratedTmdbRef.current = true;
         setDataSource("mock");
+        setSnapshot(savedFallback);
+        return;
       }
       const next = await repoRef.current.getSnapshot();
       setSnapshot(next);
     } catch (err) {
-      // Fall back gracefully to local mock snapshot if TMDB is unreachable
+      // Fall back gracefully to local snapshot if TMDB is unreachable
       try {
         const fallback = await repoRef.current.getSnapshot();
+        const savedFallback = hydratedTmdbRef.current
+          ? fallback
+          : await repoRef.current.replaceSnapshot(fallback);
+        hydratedTmdbRef.current = true;
         setDataSource("mock");
-        setSnapshot(fallback);
+        setSnapshot(savedFallback);
       } catch {
         setError(
           err instanceof Error ? err.message : "Could not load your library data.",

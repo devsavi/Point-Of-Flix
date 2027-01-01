@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
-import { APP_NAME, APP_SLUG } from "@/lib/brand";
+import { APP_NAME, APP_SLUG, SITE_URL } from "@/lib/brand";
 import {
   listSwatchClassName,
   posterClassName,
@@ -124,7 +124,7 @@ function ShareInner() {
   const shareUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`
-      : `https://pointofflix.example/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`;
+      : `${SITE_URL}/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`;
 
   const shareText = `Check out my ${APP_NAME} list "${selectedList.name}" (${pluralize(titles.length, "title")}, ${coverage.percent}% watched)`;
 

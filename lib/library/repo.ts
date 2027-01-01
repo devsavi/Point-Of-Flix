@@ -55,12 +55,101 @@ function isValidSnapshot(value: unknown): value is LibrarySnapshot {
   );
 }
 
+const IDB_DB_NAME = "point-of-flix-library";
+const IDB_STORE_NAME = "snapshots";
+const IDB_RECORD_KEY = "active";
+const LOCAL_STORAGE_KEY = "point-of-flix:library-snapshot:v1";
+
+function openLibraryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IDB_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+        db.createObjectStore(IDB_STORE_NAME);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Failed to open IndexedDB"));
+  });
+}
+
+async function readIdbSnapshot(): Promise<LibrarySnapshot | null> {
+  if (typeof window === "undefined" || typeof indexedDB === "undefined") {
+    return null;
+  }
+  try {
+    const db = await openLibraryDb();
+    try {
+      return await new Promise<LibrarySnapshot | null>((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE_NAME, "readonly");
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.get(IDB_RECORD_KEY);
+        req.onsuccess = () => {
+          const result: unknown = req.result;
+          resolve(isValidSnapshot(result) ? clone(result) : null);
+        };
+        req.onerror = () => reject(req.error ?? new Error("Failed to read IndexedDB"));
+      });
+    } finally {
+      db.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function writeIdbSnapshot(snapshot: LibrarySnapshot): Promise<boolean> {
+  if (typeof window === "undefined" || typeof indexedDB === "undefined") {
+    return false;
+  }
+  try {
+    const db = await openLibraryDb();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE_NAME, "readwrite");
+        const store = tx.objectStore(IDB_STORE_NAME);
+        store.put(snapshot, IDB_RECORD_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error("Failed to write IndexedDB"));
+        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+      });
+      return true;
+    } finally {
+      db.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
+function readLocalStorageSnapshot(): LibrarySnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isValidSnapshot(parsed) ? clone(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalStorageSnapshot(snapshot: LibrarySnapshot): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
 /**
  * In-memory LibraryRepo implementation seeded with original mock data.
- * Designed as a clean drop-in seam for a future Dexie (IndexedDB) repository.
+ * Designed as a clean drop-in seam for persistent repositories.
  */
 export class InMemoryLibraryRepo implements LibraryRepo {
-  private state: LibrarySnapshot;
+  protected state: LibrarySnapshot;
 
   constructor(initial?: LibrarySnapshot) {
     this.state = clone(initial ?? createSeedSnapshot());
@@ -432,4 +521,180 @@ export class InMemoryLibraryRepo implements LibraryRepo {
   }
 }
 
-export const defaultLibraryRepo: LibraryRepo = new InMemoryLibraryRepo();
+export class PersistentLibraryRepo extends InMemoryLibraryRepo {
+  private writeChain: Promise<void> = Promise.resolve();
+
+  private persist(): Promise<void> {
+    if (typeof window === "undefined") return Promise.resolve();
+    const snapshot = clone(this.state);
+    this.writeChain = this.writeChain.then(async () => {
+      const savedToIdb = await writeIdbSnapshot(snapshot);
+      if (!savedToIdb) {
+        writeLocalStorageSnapshot(snapshot);
+      }
+    });
+    return this.writeChain;
+  }
+
+  async hydrateFromCache(): Promise<LibrarySnapshot | null> {
+    if (typeof window === "undefined") return null;
+    const cached = (await readIdbSnapshot()) ?? readLocalStorageSnapshot();
+    if (!cached) return null;
+    this.state = clone(cached);
+    return clone(this.state);
+  }
+
+  override async createWatchlist(input: CreateWatchlistInput): Promise<Watchlist> {
+    const result = await super.createWatchlist(input);
+    await this.persist();
+    return result;
+  }
+
+  override async updateWatchlist(
+    id: string,
+    input: UpdateWatchlistInput,
+  ): Promise<Watchlist> {
+    const result = await super.updateWatchlist(id, input);
+    await this.persist();
+    return result;
+  }
+
+  override async deleteWatchlist(id: string): Promise<void> {
+    await super.deleteWatchlist(id);
+    await this.persist();
+  }
+
+  override async setTitleInList(
+    listId: string,
+    titleId: string,
+    included: boolean,
+  ): Promise<void> {
+    await super.setTitleInList(listId, titleId, included);
+    await this.persist();
+  }
+
+  override async reorderListItems(
+    listId: string,
+    orderedTitleIds: string[],
+  ): Promise<void> {
+    await super.reorderListItems(listId, orderedTitleIds);
+    await this.persist();
+  }
+
+  override async toggleFavorite(titleId: string): Promise<Tracking> {
+    const result = await super.toggleFavorite(titleId);
+    await this.persist();
+    return result;
+  }
+
+  override async toggleEpisodeWatched(
+    titleId: string,
+    episodeId: string,
+  ): Promise<Tracking> {
+    const result = await super.toggleEpisodeWatched(titleId, episodeId);
+    await this.persist();
+    return result;
+  }
+
+  override async markSeasonWatched(
+    titleId: string,
+    seasonNumber: number,
+    watched: boolean,
+  ): Promise<Tracking> {
+    const result = await super.markSeasonWatched(titleId, seasonNumber, watched);
+    await this.persist();
+    return result;
+  }
+
+  override async markMovieWatched(
+    titleId: string,
+    watched: boolean,
+  ): Promise<Tracking> {
+    const result = await super.markMovieWatched(titleId, watched);
+    await this.persist();
+    return result;
+  }
+
+  override async createPlan(input: CreatePlanInput): Promise<Plan> {
+    const result = await super.createPlan(input);
+    await this.persist();
+    return result;
+  }
+
+  override async updatePlan(
+    id: string,
+    input: Partial<CreatePlanInput>,
+  ): Promise<Plan> {
+    const result = await super.updatePlan(id, input);
+    await this.persist();
+    return result;
+  }
+
+  override async deletePlan(id: string): Promise<void> {
+    await super.deletePlan(id);
+    await this.persist();
+  }
+
+  override async createNote(input: CreateNoteInput): Promise<Note> {
+    const result = await super.createNote(input);
+    await this.persist();
+    return result;
+  }
+
+  override async deleteNote(id: string): Promise<void> {
+    await super.deleteNote(id);
+    await this.persist();
+  }
+
+  override async saveSharedListCopy(
+    name: string,
+    description: string,
+    color: ListColorKey,
+    emoji: string,
+    titleIds: string[],
+  ): Promise<Watchlist> {
+    const result = await super.saveSharedListCopy(
+      name,
+      description,
+      color,
+      emoji,
+      titleIds,
+    );
+    await this.persist();
+    return result;
+  }
+
+  override async upsertTitle(title: Title): Promise<Title> {
+    const result = await super.upsertTitle(title);
+    await this.persist();
+    return result;
+  }
+
+  override async upsertTitles(titles: Title[]): Promise<void> {
+    if (titles.length === 0) return;
+    await super.upsertTitles(titles);
+    await this.persist();
+  }
+
+  override async replaceSnapshot(
+    snapshot: LibrarySnapshot,
+  ): Promise<LibrarySnapshot> {
+    const result = await super.replaceSnapshot(snapshot);
+    await this.persist();
+    return result;
+  }
+
+  override async importData(json: string): Promise<LibrarySnapshot> {
+    const result = await super.importData(json);
+    await this.persist();
+    return result;
+  }
+
+  override async resetData(): Promise<LibrarySnapshot> {
+    const result = await super.resetData();
+    await this.persist();
+    return result;
+  }
+}
+
+export const defaultLibraryRepo: LibraryRepo = new PersistentLibraryRepo();
