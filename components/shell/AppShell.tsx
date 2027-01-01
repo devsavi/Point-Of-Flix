@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Compass,
   Home,
+  Info,
   Layers,
   Menu,
   Search,
@@ -341,6 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {[
                     { label: "Share a list", href: "/share", icon: Share2 },
                     { label: "Settings & data", href: "/settings", icon: Settings },
+                    { label: "About & contact", href: "/about", icon: Info },
                   ].map((item) => {
                     const Icon = item.icon;
                     const active = isActive(pathname, item.href);

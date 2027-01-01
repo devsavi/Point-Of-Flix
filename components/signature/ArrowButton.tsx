@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export interface ArrowButtonProps {
   label: string;
   href?: string;
+  external?: boolean;
   onClick?: () => void;
   className?: string;
   type?: "button" | "submit" | "reset";
@@ -15,6 +16,7 @@ export interface ArrowButtonProps {
 export function ArrowButton({
   label,
   href,
+  external = false,
   onClick,
   className = "",
   type = "button",
@@ -45,6 +47,18 @@ export function ArrowButton({
   );
 
   if (href) {
+    if (external) {
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={wrapperClass}
+        >
+          {content}
+        </a>
+      );
+    }
     return (
       <Link href={href} className={wrapperClass}>
         {content}
