@@ -36,7 +36,10 @@ function getAllEpisodeIds(title: Title): string[] {
 function computeStatus(title: Title, watchedIds: string[]): Tracking["status"] {
   const all = getAllEpisodeIds(title);
   if (all.length === 0 || watchedIds.length === 0) return "planned";
-  if (watchedIds.length >= all.length) return "completed";
+  const validSet = new Set(all);
+  const validWatchedCount = new Set(watchedIds.filter((id) => validSet.has(id))).size;
+  if (validWatchedCount === 0) return "planned";
+  if (validWatchedCount >= all.length) return "completed";
   return "watching";
 }
 
@@ -284,9 +287,15 @@ export class InMemoryLibraryRepo implements LibraryRepo {
     const record = this.getOrCreateTracking(titleId);
     const has = record.watched_episode_ids.includes(episodeId);
     if (has) {
+      const movieMarker = `movie:${titleId}`;
       record.watched_episode_ids = record.watched_episode_ids.filter((id) => id !== episodeId);
       this.state.watch_events = this.state.watch_events.filter(
-        (ev) => !(ev.title_id === titleId && ev.episode_id === episodeId),
+        (ev) =>
+          !(
+            ev.title_id === titleId &&
+            (ev.episode_id === episodeId ||
+              (episodeId === movieMarker && !ev.episode_id))
+          ),
       );
     } else {
       record.watched_episode_ids = [...record.watched_episode_ids, episodeId];
@@ -357,6 +366,7 @@ export class InMemoryLibraryRepo implements LibraryRepo {
         this.state.watch_events.unshift({
           id: makeId("we"),
           title_id: titleId,
+          episode_id: marker,
           minutes: title.runtime,
           watched_at: new Date().toISOString(),
         });
@@ -364,7 +374,11 @@ export class InMemoryLibraryRepo implements LibraryRepo {
     } else {
       record.watched_episode_ids = [];
       this.state.watch_events = this.state.watch_events.filter(
-        (ev) => !(ev.title_id === titleId && !ev.episode_id),
+        (ev) =>
+          !(
+            ev.title_id === titleId &&
+            (!ev.episode_id || ev.episode_id === marker)
+          ),
       );
     }
     record.status = computeStatus(title, record.watched_episode_ids);

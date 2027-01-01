@@ -63,12 +63,21 @@ interface MilestoneContext {
   weekendHours: number;
 }
 
+const IGNORED_META_VALUES = new Set([
+  "multiple",
+  "international",
+  "n/a",
+  "na",
+  "unknown",
+  "none",
+]);
+
 function splitMulti(raw: string | undefined): string[] {
   if (!raw) return [];
   return raw
     .split(/[/,&]|•/)
     .map((part) => part.trim())
-    .filter((part) => part.length > 0 && part.toLowerCase() !== "multiple");
+    .filter((part) => part.length > 0 && !IGNORED_META_VALUES.has(part.toLowerCase()));
 }
 
 function computeLongestStreak(daySet: Set<string>): number {
@@ -173,7 +182,7 @@ function buildContext(snapshot: LibrarySnapshot): MilestoneContext {
       for (const l of splitMulti(title.language)) languageSet.add(l);
 
       const director = title.director_or_creator?.trim();
-      if (director) {
+      if (director && !IGNORED_META_VALUES.has(director.toLowerCase())) {
         directorCounts.set(director, (directorCounts.get(director) ?? 0) + 1);
       }
       for (const member of title.cast) {

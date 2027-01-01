@@ -60,7 +60,7 @@ function SearchDialog({
   open: boolean;
   onOpenChange: (next: boolean) => void;
 }) {
-  const { snapshot, upsertTitles } = useLibrary();
+  const { snapshot } = useLibrary();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [remoteResults, setRemoteResults] = useState<Title[]>([]);
@@ -86,7 +86,6 @@ function SearchDialog({
         const data = (await res.json()) as { titles?: Title[] };
         if (cancelled || !Array.isArray(data.titles)) return;
         setRemoteResults(data.titles);
-        await upsertTitles(data.titles);
       } catch {
         // Ignore live search errors and fall back to local catalog matches
       } finally {
@@ -98,7 +97,7 @@ function SearchDialog({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, trimmedQuery, upsertTitles]);
+  }, [open, trimmedQuery]);
 
   const trendingSearches = useMemo(() => {
     if (!snapshot) return [];

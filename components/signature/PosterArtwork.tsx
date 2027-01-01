@@ -66,8 +66,6 @@ export function PosterArtwork({
         "relative overflow-hidden bg-surface",
         className,
       )}
-      role={ariaLabel ? "img" : undefined}
-      aria-label={ariaLabel}
     >
       {showPlaceholder ? (
         <>

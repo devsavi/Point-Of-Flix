@@ -289,7 +289,7 @@ function countWatchDaysInRange(
   let count = 0;
   const cursor = new Date(start);
   let safety = 0;
-  while (cursor <= end && safety < 400) {
+  while (cursor <= end && safety < 3660) {
     if (allowed.has(cursor.getDay() as WeekdayIndex)) count += 1;
     cursor.setDate(cursor.getDate() + 1);
     safety += 1;
@@ -528,7 +528,7 @@ export function generatePlansIcs(snapshot: LibrarySnapshot, plans: Plan[], appNa
     const cursor = new Date(start);
     let added = 0;
 
-    while (cursor <= end && added < 20) {
+    while (cursor <= end && added < 365) {
       if (allowed.has(cursor.getDay() as WeekdayIndex)) {
         const dStr = compactDate(toIsoDate(cursor));
         lines.push(

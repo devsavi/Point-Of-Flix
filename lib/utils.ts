@@ -20,8 +20,15 @@ export function formatHours(minutes: number): string {
   return hours.toFixed(1).replace(/\.0$/, "");
 }
 
+function parseDateInput(iso: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return new Date(`${iso}T00:00:00`);
+  }
+  return new Date(iso);
+}
+
 export function formatShortDate(iso: string): string {
-  const date = new Date(iso);
+  const date = parseDateInput(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -30,7 +37,7 @@ export function formatShortDate(iso: string): string {
 }
 
 export function formatFullDate(iso: string): string {
-  const date = new Date(iso);
+  const date = parseDateInput(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -47,8 +54,8 @@ export function toIsoDate(date: Date): string {
 }
 
 export function daysBetween(startIso: string, endIso: string): number {
-  const a = new Date(startIso);
-  const b = new Date(endIso);
+  const a = parseDateInput(startIso);
+  const b = parseDateInput(endIso);
   a.setHours(0, 0, 0, 0);
   b.setHours(0, 0, 0, 0);
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));

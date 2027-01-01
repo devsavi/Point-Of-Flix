@@ -100,6 +100,7 @@ export function TiltedCarousel<T extends { id: string }>({
               ) : (
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => go(offset > 0 ? 1 : -1)}
                   aria-label={`Show slide ${itemIndex + 1}`}
                   className="block w-full cursor-pointer rounded-[18px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

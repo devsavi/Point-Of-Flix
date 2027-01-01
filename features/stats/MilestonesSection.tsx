@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "next-themes";
 import { Check, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -69,30 +70,28 @@ function MilestoneArtwork({
   size?: number;
   className?: string;
 }) {
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const paths = getMilestoneSvgPaths(item.assetGroup, item.slug, state);
   const label = `${item.name} (${state})`;
+  const activeSrc =
+    mounted && resolvedTheme === "dark" ? paths.dark : paths.light;
 
   return (
     <span
       className={cn("relative inline-block shrink-0", className)}
       style={{ width: size, height: size }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={paths.light}
+        src={activeSrc}
         alt={label}
         width={size}
         height={size}
-        className="block h-full w-full object-contain dark:hidden"
-        loading="lazy"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={paths.dark}
-        alt={label}
-        width={size}
-        height={size}
-        className="hidden h-full w-full object-contain dark:block"
+        className="block h-full w-full object-contain"
         loading="lazy"
       />
     </span>

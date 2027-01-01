@@ -67,7 +67,7 @@ export function PlanDialog({
   defaultStartDate?: string;
   defaultWatchDays?: WeekdayIndex[];
 }) {
-  const { snapshot, createPlan, updatePlan, upsertTitle, upsertTitles } = useLibrary();
+  const { snapshot, createPlan, updatePlan, upsertTitle } = useLibrary();
 
   const [label, setLabel] = useState("");
   const [targetType, setTargetType] = useState<"list" | "title">(defaultTargetType);
@@ -176,7 +176,6 @@ export function PlanDialog({
         const data = (await res.json()) as { titles?: Title[] };
         if (cancelled || !Array.isArray(data.titles)) return;
         setRemoteResults(data.titles);
-        await upsertTitles(data.titles);
       } catch {
         // Ignore live search errors and fall back to local catalog matches
       } finally {
@@ -188,7 +187,7 @@ export function PlanDialog({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, titlePickerOpen, targetType, trimmedQuery, upsertTitles]);
+  }, [open, titlePickerOpen, targetType, trimmedQuery]);
 
   const trendingSearches = useMemo(() => {
     if (!snapshot) return [];

@@ -33,11 +33,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { APP_NAME, APP_SLUG, SITE_URL } from "@/lib/brand";
-import {
-  listSwatchClassName,
-  posterClassName,
-  resolvePosterColors,
-} from "@/lib/library/art";
+import { resolvePosterColors } from "@/lib/library/art";
+import { getTmdbPosterUrl } from "@/lib/tmdb/images";
 import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
 import {
@@ -47,11 +44,98 @@ import {
   getTotalWatchedMinutes,
   getWatchStreakDays,
 } from "@/lib/library/selectors";
+import type { ListColorKey, MediaType, Title, Watchlist } from "@/lib/library/types";
 import { cn, formatHours, formatRuntime, pluralize } from "@/lib/utils";
 
 type CardFormat = "9:16" | "1:1" | "16:9";
 type CardTemplate = "grid" | "ranking" | "milestone";
 type CardTheme = "light" | "dark" | "accent";
+
+interface SharedTitleStub {
+  id: string;
+  tmdb_id: number;
+  type: MediaType;
+  name: string;
+  year: number;
+  rating: number;
+  poster_path: string | null;
+}
+
+interface SharedListPayload {
+  v: 1;
+  n: string;
+  d: string;
+  c: ListColorKey;
+  e: string;
+  t: SharedTitleStub[];
+}
+
+function encodeSharedPayload(payload: SharedListPayload): string {
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeSharedPayload(raw: string | null): SharedListPayload | null {
+  if (!raw) return null;
+  try {
+    const padded = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const padLen = (4 - (padded.length % 4)) % 4;
+    const binary = atob(padded + "=".repeat(padLen));
+    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Partial<SharedListPayload>;
+    if (parsed.v !== 1 || typeof parsed.n !== "string" || !Array.isArray(parsed.t)) {
+      return null;
+    }
+    return {
+      v: 1,
+      n: parsed.n,
+      d: typeof parsed.d === "string" ? parsed.d : "",
+      c: (typeof parsed.c === "string" ? parsed.c : "violet") as ListColorKey,
+      e: typeof parsed.e === "string" ? parsed.e : "action",
+      t: parsed.t.filter(
+        (item): item is SharedTitleStub =>
+          Boolean(item) &&
+          typeof item.id === "string" &&
+          typeof item.tmdb_id === "number" &&
+          (item.type === "movie" || item.type === "tv") &&
+          typeof item.name === "string",
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function stubToTitle(stub: SharedTitleStub): Title {
+  return {
+    id: stub.id,
+    tmdb_id: stub.tmdb_id,
+    type: stub.type,
+    name: stub.name,
+    tagline: stub.type === "movie" ? "Film on TMDB." : "Series on TMDB.",
+    overview: "Open this title to load full details from TMDB.",
+    release_date: stub.year ? `${stub.year}-01-01` : "",
+    year: stub.year || new Date().getFullYear(),
+    vote_average: stub.rating || 0,
+    rating: stub.rating || 0,
+    genres: [stub.type === "movie" ? "Film" : "Series"],
+    runtime: stub.type === "movie" ? 110 : 48,
+    language: "English",
+    country: "International",
+    status: stub.type === "movie" ? "Released" : "Returning Series",
+    director_or_creator: "N/A",
+    poster_path: stub.poster_path ?? null,
+    backdrop_path: null,
+    art: { palette: "noir", motif: "eclipse", eyebrow: stub.type === "movie" ? "Film" : "Series" },
+    cast: [],
+    seasons: stub.type === "tv" ? [] : undefined,
+  };
+}
 
 const FORMAT_DIMENSIONS: Record<CardFormat, { w: number; h: number; label: string }> = {
   "9:16": { w: 720, h: 1280, label: "Story 9:16" },
@@ -59,13 +143,52 @@ const FORMAT_DIMENSIONS: Record<CardFormat, { w: number; h: number; label: strin
   "16:9": { w: 1280, h: 720, label: "Wide 16:9" },
 };
 
+function loadPosterImage(src: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const boxRatio = w / Math.max(1, h);
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+  if (imgRatio > boxRatio) {
+    sw = img.naturalHeight * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / boxRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
 function ShareInner() {
   const params = useSearchParams();
   const router = useRouter();
-  const { snapshot, loading, error, reload, saveSharedListCopy } = useLibrary();
+  const { snapshot, loading, error, reload, saveSharedListCopy, upsertTitles } = useLibrary();
 
   const initialListId = params.get("list") ?? "";
   const isReceiveMode = params.get("mode") === "receive";
+  const incomingPayload = useMemo(
+    () => decodeSharedPayload(params.get("data")),
+    [params],
+  );
 
   const [selectedListId, setSelectedListId] = useState(initialListId);
   const [format, setFormat] = useState<CardFormat>("1:1");
@@ -73,16 +196,29 @@ function ShareInner() {
   const [cardTheme, setCardTheme] = useState<CardTheme>("dark");
   const [includeNotes, setIncludeNotes] = useState(false); // off by default
   const [showQr, setShowQr] = useState(false);
-  const [previewReceive, setPreviewReceive] = useState(isReceiveMode);
+  const [previewReceive, setPreviewReceive] = useState(
+    isReceiveMode || Boolean(incomingPayload),
+  );
 
-  const selectedList = useMemo(() => {
+  const selectedList = useMemo<Watchlist | null>(() => {
     if (!snapshot) return null;
+    if (previewReceive && incomingPayload) {
+      return {
+        id: initialListId || "shared-incoming",
+        name: incomingPayload.n,
+        description: incomingPayload.d,
+        color: incomingPayload.c,
+        emoji: incomingPayload.e,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+    }
     return (
       snapshot.watchlists.find((w) => w.id === selectedListId) ??
       snapshot.watchlists[0] ??
       null
     );
-  }, [snapshot, selectedListId]);
+  }, [snapshot, selectedListId, previewReceive, incomingPayload, initialListId]);
 
   if (loading) return <SplashScreen />;
   if (error || !snapshot) {
@@ -110,8 +246,23 @@ function ShareInner() {
     );
   }
 
-  const titles = getListTitles(snapshot, selectedList.id);
-  const coverage = getListCoverage(snapshot, selectedList.id);
+  const titles =
+    previewReceive && incomingPayload
+      ? incomingPayload.t.map(
+          (stub) => snapshot.titles.find((t) => t.id === stub.id) ?? stubToTitle(stub),
+        )
+      : getListTitles(snapshot, selectedList.id);
+  const coverage =
+    previewReceive && incomingPayload
+      ? {
+          titleCount: titles.length,
+          watchedUnits: 0,
+          totalUnits: titles.length,
+          percent: 0,
+          remainingMinutes: titles.reduce((sum, t) => sum + t.runtime, 0),
+          completedTitles: 0,
+        }
+      : getListCoverage(snapshot, selectedList.id);
   const totalMinutes = getTotalWatchedMinutes(snapshot);
   const streak = getWatchStreakDays(snapshot);
 
@@ -121,10 +272,28 @@ function ShareInner() {
         .slice(0, 2)
     : [];
 
+  const encodedPayload = encodeSharedPayload({
+    v: 1,
+    n: selectedList.name,
+    d: selectedList.description,
+    c: selectedList.color,
+    e: selectedList.emoji,
+    t: titles.slice(0, 40).map((t) => ({
+      id: t.id,
+      tmdb_id: t.tmdb_id,
+      type: t.type,
+      name: t.name,
+      year: t.year,
+      rating: t.rating,
+      poster_path: t.poster_path,
+    })),
+  });
+
+  const sharePath = `/share?mode=receive&list=${encodeURIComponent(selectedList.id)}&data=${encodeURIComponent(encodedPayload)}`;
   const shareUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`
-      : `${SITE_URL}/share?mode=receive&list=${encodeURIComponent(selectedList.id)}`;
+      ? `${window.location.origin}${sharePath}`
+      : `${SITE_URL}${sharePath}`;
 
   const shareText = `Check out my ${APP_NAME} list "${selectedList.name}" (${pluralize(titles.length, "title")}, ${coverage.percent}% watched)`;
 
@@ -187,7 +356,8 @@ function ShareInner() {
     );
 
     const contentTop = pad + 190;
-    const contentH = dim.h - contentTop - pad;
+    const notesReserve = shareNotes.length > 0 ? 116 : 0;
+    const contentH = dim.h - contentTop - pad - notesReserve;
 
     if (template === "grid") {
       const cols = format === "16:9" ? 4 : 2;
@@ -195,25 +365,46 @@ function ShareInner() {
       const gap = 18;
       const cardW = (dim.w - pad * 2 - gap * (cols - 1)) / cols;
       const cardH = Math.min(contentH / rows - gap, cardW * 1.38);
+      const gridItems = titles.slice(0, cols * rows);
+      const posterImgs = await Promise.all(
+        gridItems.map((title) =>
+          loadPosterImage(getTmdbPosterUrl(title.poster_path, "w342")),
+        ),
+      );
 
-      titles.slice(0, cols * rows).forEach((title, idx) => {
+      gridItems.forEach((title, idx) => {
         const c = idx % cols;
         const r = Math.floor(idx / cols);
         const x = pad + c * (cardW + gap);
         const y = contentTop + r * (cardH + gap);
-        const pal = resolvePosterColors(title.art);
-        const grad = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
-        grad.addColorStop(0, pal.a || bg);
-        grad.addColorStop(0.6, pal.b || fg);
-        grad.addColorStop(1, pal.c || sub);
-        ctx.fillStyle = grad;
+
+        ctx.save();
         ctx.beginPath();
         ctx.roundRect(x, y, cardW, cardH, 16);
-        ctx.fill();
+        ctx.clip();
+
+        const img = posterImgs[idx];
+        if (img) {
+          drawCoverImage(ctx, img, x, y, cardW, cardH);
+          const scrim = ctx.createLinearGradient(x, y + cardH * 0.45, x, y + cardH);
+          scrim.addColorStop(0, "rgba(0,0,0,0)");
+          scrim.addColorStop(1, "rgba(0,0,0,0.78)");
+          ctx.fillStyle = scrim;
+          ctx.fillRect(x, y, cardW, cardH);
+        } else {
+          const pal = resolvePosterColors(title.art);
+          const grad = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+          grad.addColorStop(0, pal.a || bg);
+          grad.addColorStop(0.6, pal.b || fg);
+          grad.addColorStop(1, pal.c || sub);
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, cardW, cardH);
+        }
 
         ctx.fillStyle = posterInk;
         ctx.font = `700 ${Math.round(cardW * 0.095)}px Georgia, serif`;
         ctx.fillText(title.name.slice(0, 18), x + 16, y + cardH - 22);
+        ctx.restore();
       });
     } else if (template === "ranking") {
       titles.slice(0, 5).forEach((title, idx) => {
@@ -234,6 +425,26 @@ function ShareInner() {
       ctx.fillText(`watched · ${streak}-day streak active`, pad, contentTop + 260);
     }
 
+    if (shareNotes.length > 0) {
+      const notesTop = dim.h - pad - notesReserve + 16;
+      ctx.strokeStyle = sub;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, notesTop);
+      ctx.lineTo(dim.w - pad, notesTop);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = sub;
+      ctx.font = `500 ${Math.round(dim.w * 0.026)}px system-ui, sans-serif`;
+      shareNotes.forEach((note, idx) => {
+        const snippet =
+          note.body.length > 72 ? `${note.body.slice(0, 72)}…` : note.body;
+        ctx.fillText(`“${snippet}”`, pad, notesTop + 34 + idx * 36);
+      });
+    }
+
     const dataUrl = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = dataUrl;
@@ -243,6 +454,12 @@ function ShareInner() {
   };
 
   const handleSaveCopy = async () => {
+    const missingTitles = titles.filter(
+      (title) => !snapshot.titles.some((existing) => existing.id === title.id),
+    );
+    if (missingTitles.length > 0) {
+      await upsertTitles(missingTitles);
+    }
     const created = await saveSharedListCopy(
       selectedList.name,
       selectedList.description,
@@ -493,8 +710,20 @@ function ShareInner() {
               </Button>
             </div>
 
+            {titles.length > 40 ? (
+              <p className="type-small text-muted">
+                Note: share links include the first 40 titles to keep URLs compact.
+              </p>
+            ) : null}
+
             {showQr ? (
               <div className="flex flex-col items-center gap-3 rounded-[18px] border border-line bg-bg p-5">
+                {shareUrl.length > 2200 ? (
+                  <p className="text-center type-small text-muted">
+                    This link is long because it embeds many titles. If your scanner
+                    struggles with the QR code, use <strong>Copy link</strong> instead.
+                  </p>
+                ) : null}
                 <div className="rounded-[12px] bg-[var(--qr-surface)] p-3">
                   <QRCodeSVG value={shareUrl} size={148} />
                 </div>

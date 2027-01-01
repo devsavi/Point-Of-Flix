@@ -22,18 +22,13 @@ export async function GET(
 
   try {
     const title = await fetchTmdbTitleDetail(rawType as MediaType, tmdbId, {
-      maxSeasons: 8,
+      maxSeasons: 20,
     });
     return NextResponse.json({ title });
   } catch (err) {
     console.error("[TMDB title detail error]", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to load title details from TMDB.",
-      },
+      { error: "Failed to load title details from TMDB." },
       { status: 500 },
     );
   }

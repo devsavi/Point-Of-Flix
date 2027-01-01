@@ -647,6 +647,31 @@ export async function fetchTmdbTitleDetail(
   return mapTvDetail(data, seasons, options.trendingRank);
 }
 
+async function settleWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++;
+      try {
+        const value = await fn(items[idx]!);
+        results[idx] = { status: "fulfilled", value };
+      } catch (reason) {
+        results[idx] = { status: "rejected", reason };
+      }
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
+}
+
 /**
  * Fetches trending movies and TV shows from TMDB and enriches them with
  * full details, credits, and season/episode lists.
@@ -681,13 +706,11 @@ export async function fetchTmdbCatalog(): Promise<Title[]> {
     }
   }
 
-  const enriched = await Promise.allSettled(
-    ordered.map((entry) =>
-      fetchTmdbTitleDetail(entry.type, entry.item.id, {
-        maxSeasons: 2,
-        trendingRank: entry.rank,
-      }),
-    ),
+  const enriched = await settleWithConcurrency(ordered, 6, (entry) =>
+    fetchTmdbTitleDetail(entry.type, entry.item.id, {
+      maxSeasons: 2,
+      trendingRank: entry.rank,
+    }),
   );
 
   const titles: Title[] = [];
@@ -714,8 +737,12 @@ export interface TmdbPaginatedResult {
 
 async function enrichTitlesWithCardDetails(titles: Title[]): Promise<Title[]> {
   if (titles.length === 0) return titles;
-  const results = await Promise.allSettled(
-    titles.map((title) =>
+  const maxToEnrich = Math.min(titles.length, 12);
+  const head = titles.slice(0, maxToEnrich);
+  const results = await settleWithConcurrency<Title, TmdbMovieDetail | TmdbTvDetail>(
+    head,
+    6,
+    (title) =>
       title.type === "movie"
         ? tmdbFetch<TmdbMovieDetail>(`/movie/${title.tmdb_id}`, {
             append_to_response: "credits,watch/providers",
@@ -725,7 +752,6 @@ async function enrichTitlesWithCardDetails(titles: Title[]): Promise<Title[]> {
             append_to_response: "credits,watch/providers",
             language: "en-US",
           }),
-    ),
   );
 
   return titles.map((title, idx) => {

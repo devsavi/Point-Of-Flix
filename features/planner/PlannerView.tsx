@@ -555,27 +555,14 @@ export function PlannerView() {
                 return (
                   <div
                     key={iso}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isSelected}
-                    aria-label={`${formatFullDate(iso)}${matchingPlans.length > 0 ? `, ${matchingPlans.length} scheduled` : ""}`}
                     onClick={() => {
                       setSelectedDateIso(iso);
                       if (!inMonth) {
                         setCursorDate(new Date(date.getFullYear(), date.getMonth(), 1));
                       }
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setSelectedDateIso(iso);
-                        if (!inMonth) {
-                          setCursorDate(new Date(date.getFullYear(), date.getMonth(), 1));
-                        }
-                      }
-                    }}
                     className={cn(
-                      "group flex min-h-[104px] cursor-pointer flex-col rounded-[14px] border p-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      "group flex min-h-[104px] cursor-pointer flex-col rounded-[14px] border p-2 text-left transition-all",
                       isSelected
                         ? "border-accent bg-bg ring-2 ring-accent/25"
                         : isToday
@@ -587,18 +574,28 @@ export function PlannerView() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        aria-label={`${formatFullDate(iso)}${matchingPlans.length > 0 ? `, ${matchingPlans.length} scheduled` : ""}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedDateIso(iso);
+                          if (!inMonth) {
+                            setCursorDate(new Date(date.getFullYear(), date.getMonth(), 1));
+                          }
+                        }}
                         className={cn(
-                          "grid h-7 w-7 place-items-center rounded-full text-[13px] font-medium tabular-nums",
+                          "grid h-7 w-7 place-items-center rounded-full text-[13px] font-medium tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                           isToday
                             ? "bg-solid text-on-solid"
                             : isSelected
                               ? "bg-accent text-on-accent"
-                              : "text-text",
+                              : "text-text hover:bg-surface",
                         )}
                       >
                         {date.getDate()}
-                      </span>
+                      </button>
 
                       <div className="flex items-center gap-1">
                         {hasDuePassed ? (

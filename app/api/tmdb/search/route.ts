@@ -25,10 +25,7 @@ export async function GET(request: Request) {
   } catch (err) {
     console.error("[TMDB search error]", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error ? err.message : "Failed to search catalog.",
-      },
+      { error: "Failed to search catalog." },
       { status: 500 },
     );
   }

@@ -3,7 +3,7 @@ export const APP_SLUG = APP_NAME.toLowerCase().replace(/\s+/g, "-");
 export const SITE_URL = "https://point-of-flix.vercel.app";
 
 export const TMDB_ATTRIBUTION = {
-  connected: false,
+  connected: true,
   notice: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
 } as const;
 

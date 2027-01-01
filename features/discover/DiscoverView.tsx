@@ -277,6 +277,10 @@ function DiscoverInner() {
 
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<FilterValues>(DEFAULT_FILTERS);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [searchingCatalog, setSearchingCatalog] = useState(false);
   const [searchResults, setSearchResults] = useState<Title[] | null>(null);
@@ -496,11 +500,15 @@ function DiscoverInner() {
   const hasMoreLocal = !isSearching && filtered.length > visibleCount;
   const hasMoreRemote =
     !isSearching && dataSource === "tmdb" && browsePage < browseTotalPages;
-  const canLoadMore = !isSearching && (hasMoreLocal || hasMoreRemote);
+  const hasMoreSearch =
+    isSearching && searchResults !== null && searchPage < searchTotalPages;
+  const canLoadMore = isSearching
+    ? hasMoreSearch
+    : hasMoreLocal || hasMoreRemote;
 
   const handleLoadMore = useCallback(async () => {
     const nextVisible = visibleCount + filters.pageSize;
-    if (filtered.length >= nextVisible || !hasMoreRemote) {
+    if (!isSearching && (filtered.length >= nextVisible || !hasMoreRemote)) {
       setVisibleCount(nextVisible);
       return;
     }
@@ -519,12 +527,13 @@ function DiscoverInner() {
             totalPages?: number;
           };
           if (Array.isArray(data.titles)) {
+            const incoming = data.titles;
             setSearchResults((prev) => {
               const current = prev ?? [];
               const seen = new Set(current.map((t) => t.id));
               return [
                 ...current,
-                ...data.titles!.filter((t) => !seen.has(t.id)),
+                ...incoming.filter((t) => !seen.has(t.id)),
               ];
             });
             setSearchPage(data.page ?? nextPage);
@@ -543,19 +552,20 @@ function DiscoverInner() {
             totalPages?: number;
           };
           if (Array.isArray(data.titles)) {
+            const incoming = data.titles;
             setBrowseExtras((prev) => {
               const seen = new Set(prev.map((t) => t.id));
               return [
                 ...prev,
-                ...data.titles!.filter((t) => !seen.has(t.id)),
+                ...incoming.filter((t) => !seen.has(t.id)),
               ];
             });
             setBrowsePage(data.page ?? nextPage);
             setBrowseTotalPages(data.totalPages ?? nextPage);
           }
         }
+        setVisibleCount(nextVisible);
       }
-      setVisibleCount(nextVisible);
     } finally {
       setLoadingMore(false);
     }

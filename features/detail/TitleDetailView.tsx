@@ -121,6 +121,10 @@ export function TitleDetailView({
   const [revealedNotes, setRevealedNotes] = useState<Set<string>>(new Set());
   const [planOpen, setPlanOpen] = useState(false);
   const [fetchingDetail, setFetchingDetail] = useState(false);
+  const [detailFetchFailed, setDetailFetchFailed] = useState(false);
+  const [detailRetryCount, setDetailRetryCount] = useState(0);
+  const fetchedDetailIdsRef = useRef<Set<string>>(new Set());
+  const inFlightDetailIdsRef = useRef<Set<string>>(new Set());
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
   const galleryScrollRef = useRef<HTMLDivElement | null>(null);
@@ -135,6 +139,12 @@ export function TitleDetailView({
     if (!snapshot) return null;
     return snapshot.titles.find((t) => t.id === id) ?? null;
   }, [snapshot, id]);
+
+  const isTmdbRouteId = /^tmdb-(movie|tv)-(\d+)$/.test(id);
+
+  useEffect(() => {
+    setDetailFetchFailed(false);
+  }, [id]);
 
   useEffect(() => {
     if (loading || !snapshot) return;
@@ -163,28 +173,61 @@ export function TitleDetailView({
       needsGallery ||
       needsProviders;
     if (!needsEpisodes && !needsDetails) return;
+    if (fetchedDetailIdsRef.current.has(id) || inFlightDetailIdsRef.current.has(id)) {
+      return;
+    }
 
     let cancelled = false;
+    inFlightDetailIdsRef.current.add(id);
+    setDetailFetchFailed(false);
     setFetchingDetail(true);
     fetch(`/api/tmdb/title/${mediaType}/${tmdbId}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load title details");
+        return res.json();
+      })
       .then(async (data: { title?: Title } | null) => {
-        if (cancelled || !data?.title) return;
+        if (cancelled) return;
+        if (!data?.title) {
+          setDetailFetchFailed(true);
+          return;
+        }
+        fetchedDetailIdsRef.current.add(id);
         await upsertTitle(data.title);
       })
       .catch(() => {
-        // Keep existing data or empty state if TMDB detail fetch fails
+        if (!cancelled && !title) {
+          setDetailFetchFailed(true);
+        }
       })
       .finally(() => {
+        inFlightDetailIdsRef.current.delete(id);
         if (!cancelled) setFetchingDetail(false);
       });
 
     return () => {
       cancelled = true;
+      inFlightDetailIdsRef.current.delete(id);
     };
-  }, [id, loading, snapshot, title, upsertTitle]);
+  }, [id, loading, snapshot, title, upsertTitle, detailRetryCount]);
 
-  if (loading || (!title && fetchingDetail)) return <SplashScreen />;
+  if (loading || (!title && isTmdbRouteId && !detailFetchFailed)) {
+    return <SplashScreen />;
+  }
+  if (!title && isTmdbRouteId && detailFetchFailed) {
+    return (
+      <div className="container-reel py-14">
+        <ErrorState
+          message="Could not load this title from TMDB. Please try again."
+          onRetry={() => {
+            fetchedDetailIdsRef.current.delete(id);
+            setDetailFetchFailed(false);
+            setDetailRetryCount((c) => c + 1);
+          }}
+        />
+      </div>
+    );
+  }
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

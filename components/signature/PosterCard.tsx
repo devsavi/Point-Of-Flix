@@ -63,7 +63,7 @@ export function PosterCard({
                 {badge}
               </span>
             ) : title.art.eyebrow ? (
-              <span className="poster-caption-soft absolute left-3 top-3 text-[11px] font-medium tracking-wide">
+              <span className="poster-badge absolute left-2 top-2 rounded-full px-2.5 py-1 text-[11px] font-semibold">
                 {title.art.eyebrow}
               </span>
             ) : null}
@@ -117,7 +117,7 @@ export function PosterCard({
               />
               <span className="tabular-nums">{title.rating.toFixed(1)}</span>
             </span>
-            {progress ? (
+            {progress && progress.total > 0 ? (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">

@@ -731,6 +731,7 @@ export function HomeView() {
               <div
                 key={pageIdx}
                 aria-hidden={pageIdx !== safePage}
+                inert={pageIdx !== safePage ? true : undefined}
                 className="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
               >
                 {pageItems.map((title) => {

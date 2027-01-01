@@ -16,10 +16,7 @@ export async function GET(request: Request) {
   } catch (err) {
     console.error("[TMDB discover error]", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error ? err.message : "Failed to load catalog.",
-      },
+      { error: "Failed to load catalog." },
       { status: 500 },
     );
   }
