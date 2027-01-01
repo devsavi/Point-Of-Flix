@@ -43,8 +43,12 @@ import { WatchProviders } from "@/components/signature/WatchProviders";
 import { PlanDialog } from "@/features/planner/PlanDialog";
 import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
-import type { CastMember, Title } from "@/lib/library/types";
-import { getTmdbBackdropUrl, getTmdbProfileUrl } from "@/lib/tmdb/images";
+import type { CastMember, Episode, Title } from "@/lib/library/types";
+import {
+  getTmdbBackdropUrl,
+  getTmdbProfileUrl,
+  getTmdbStillUrl,
+} from "@/lib/tmdb/images";
 import {
   getListTitlesContaining,
   getTitleProgress,
@@ -56,6 +60,35 @@ import {
   formatRuntime,
   pluralize,
 } from "@/lib/utils";
+
+function EpisodeStill({
+  episode,
+  watched,
+}: {
+  episode: Episode;
+  watched: boolean;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const stillUrl = getTmdbStillUrl(episode.still_path, "w300");
+
+  if (!stillUrl || imgFailed) return null;
+
+  return (
+    <div className="relative aspect-[16/9] w-28 shrink-0 overflow-hidden rounded-[12px] border border-line bg-bg sm:w-36">
+      <img
+        src={stillUrl}
+        alt={`Still from episode ${episode.episode_number}: ${episode.name}`}
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className={cn(
+          "h-full w-full object-cover transition-opacity duration-200",
+          watched && "opacity-60",
+        )}
+      />
+    </div>
+  );
+}
 
 function CastAvatar({ member }: { member: CastMember }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -805,29 +838,32 @@ export function TitleDetailView({
                         </div>
                         <label
                           htmlFor={idStr}
-                          className="min-w-0 flex-1 cursor-pointer"
+                          className="flex min-w-0 flex-1 cursor-pointer flex-col gap-3 sm:flex-row sm:items-start sm:gap-4"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p
-                              className={cn(
-                                "text-base font-semibold",
-                                watched
-                                  ? "text-muted line-through"
-                                  : "text-text",
-                              )}
-                            >
-                              <span className="tabular-nums text-muted no-underline mr-2">
-                                {String(ep.episode_number).padStart(2, "0")}
+                          <EpisodeStill episode={ep} watched={watched} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p
+                                className={cn(
+                                  "text-base font-semibold",
+                                  watched
+                                    ? "text-muted line-through"
+                                    : "text-text",
+                                )}
+                              >
+                                <span className="mr-2 tabular-nums text-muted no-underline">
+                                  {String(ep.episode_number).padStart(2, "0")}
+                                </span>
+                                {ep.name}
+                              </p>
+                              <span className="type-small tabular-nums text-muted">
+                                {ep.runtime}m · {formatFullDate(ep.air_date)}
                               </span>
-                              {ep.name}
+                            </div>
+                            <p className="mt-1 text-sm text-muted">
+                              {ep.overview}
                             </p>
-                            <span className="type-small tabular-nums text-muted">
-                              {ep.runtime}m · {formatFullDate(ep.air_date)}
-                            </span>
                           </div>
-                          <p className="mt-1 text-sm text-muted">
-                            {ep.overview}
-                          </p>
                         </label>
                       </li>
                     );

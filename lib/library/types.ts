@@ -56,6 +56,7 @@ export interface Episode {
   overview: string;
   runtime: number;
   air_date: string;
+  still_path?: string | null;
 }
 
 export interface Season {

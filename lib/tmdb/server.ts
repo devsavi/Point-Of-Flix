@@ -340,6 +340,7 @@ interface TmdbSeasonDetail {
     overview?: string;
     runtime?: number | null;
     air_date?: string | null;
+    still_path?: string | null;
   }[];
 }
 
@@ -506,6 +507,7 @@ function mapSeasonDetail(
     overview: ep.overview?.trim() || "Episode overview coming soon.",
     runtime: ep.runtime && ep.runtime > 0 ? ep.runtime : fallbackRuntime,
     air_date: ep.air_date ?? "",
+    still_path: ep.still_path ?? null,
   }));
   return {
     season_number: season.season_number,
