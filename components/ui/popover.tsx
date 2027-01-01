@@ -15,6 +15,7 @@ const PopoverContent = React.forwardRef<
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
+      data-popup-scroll-sm=""
       align={align}
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}

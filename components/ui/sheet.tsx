@@ -54,6 +54,7 @@ const SheetContent = React.forwardRef<
     <SheetOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-popup-scroll={side === "bottom" ? "" : undefined}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >

@@ -33,6 +33,7 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-popup-scroll=""
       className={cn(
         "fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-5 rounded-[24px] border border-line bg-bg p-4 text-text max-h-[90dvh] overflow-y-auto overflow-x-hidden duration-200 focus:outline-none sm:w-[calc(100%-2rem)] sm:p-6",
         className,
