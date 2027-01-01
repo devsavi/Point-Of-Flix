@@ -547,7 +547,7 @@ export function PlanDialog({
                 required
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="plan-deadline">Deadline</Label>
               <Input
                 id="plan-deadline"

@@ -11,7 +11,8 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ErrorState, PageSkeleton } from "@/components/shell/LibraryStates";
+import { ErrorState } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,7 +57,7 @@ export function SettingsView() {
     void getCounts().then(setCounts);
   }, [snapshot, getCounts]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

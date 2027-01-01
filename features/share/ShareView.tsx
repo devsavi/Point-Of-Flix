@@ -18,8 +18,8 @@ import { NoListToShareIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -84,7 +84,7 @@ function ShareInner() {
     );
   }, [snapshot, selectedListId]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">
@@ -718,7 +718,7 @@ function ShareInner() {
 
 export function ShareView() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<SplashScreen />}>
       <ShareInner />
     </Suspense>
   );

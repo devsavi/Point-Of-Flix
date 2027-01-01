@@ -2,14 +2,14 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, Loader2, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { PosterCard } from "@/components/signature/PosterCard";
 import { NoMatchFoundIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
-  PosterGridSkeleton,
 } from "@/components/shell/LibraryStates";
+import { LoadingDots, LoadingState, SplashScreen } from "@/components/shell/SplashScreen";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -316,13 +316,20 @@ function DiscoverInner() {
     }
 
     let cancelled = false;
+    setSearchingCatalog(true);
+    setSearchResults(null);
     const timer = window.setTimeout(async () => {
-      setSearchingCatalog(true);
       try {
         const res = await fetch(
           `/api/tmdb/search?q=${encodeURIComponent(trimmedQuery)}&type=${filters.type}&page=1`,
         );
-        if (!res.ok || cancelled) return;
+        if (!res.ok) {
+          if (!cancelled) {
+            setSearchResults(null);
+            setSearchTotalPages(1);
+          }
+          return;
+        }
         const data = (await res.json()) as {
           titles?: Title[];
           page?: number;
@@ -700,12 +707,14 @@ function DiscoverInner() {
       {/* Grid / states */}
       <div className="mt-5">
         {loading ? (
-          <PosterGridSkeleton count={8} />
+          <LoadingState label="Loading titles" />
         ) : error || !snapshot ? (
           <ErrorState
             message={error ?? "Could not load catalog."}
             onRetry={() => void reload()}
           />
+        ) : isSearching && searchingCatalog ? (
+          <LoadingState label="Searching catalog" />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={<NoMatchFoundIcon className="text-text" />}
@@ -753,14 +762,7 @@ function DiscoverInner() {
                   className="min-w-[180px]"
                 >
                   {loadingMore ? (
-                    <>
-                      <Loader2
-                        size={16}
-                        className="animate-spin"
-                        aria-hidden="true"
-                      />
-                      Loading...
-                    </>
+                    <LoadingDots label="Loading more titles" />
                   ) : (
                     "Load more"
                   )}
@@ -776,7 +778,7 @@ function DiscoverInner() {
 
 export function DiscoverView() {
   return (
-    <Suspense fallback={<div className="container-reel py-14"><PosterGridSkeleton count={8} /></div>}>
+    <Suspense fallback={<SplashScreen label="Loading Discover" />}>
       <DiscoverInner />
     </Suspense>
   );

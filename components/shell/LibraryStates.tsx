@@ -4,44 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, Inbox, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-
-export function PosterGridSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div
-      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
-      aria-busy="true"
-      aria-label="Loading titles"
-    >
-      {Array.from({ length: count }).map((_, index) => (
-        <div
-          key={index}
-          className="rounded-[18px] border border-line bg-surface p-2"
-        >
-          <Skeleton className="aspect-[2/3] w-full rounded-[12px]" />
-          <div className="space-y-2 px-1.5 pb-1 pt-3">
-            <Skeleton className="h-4 w-3/4 rounded-full" />
-            <Skeleton className="h-3 w-1/2 rounded-full" />
-            <Skeleton className="mt-3 h-1 w-full rounded-full" />
-            <Skeleton className="mt-3 h-10 w-full rounded-full" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function PageSkeleton() {
-  return (
-    <div className="container-reel py-10 md:py-14" aria-busy="true" aria-label="Loading view">
-      <Skeleton className="h-14 w-64 rounded-[18px]" />
-      <Skeleton className="mt-4 h-5 w-full max-w-md rounded-full" />
-      <div className="mt-10">
-        <PosterGridSkeleton count={8} />
-      </div>
-    </div>
-  );
-}
 
 export function EmptyState({
   title,

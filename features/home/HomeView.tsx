@@ -23,8 +23,8 @@ import { ContinueWatchingIcon, WatchlistsIcon } from "@/components/empty-state-i
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -119,7 +119,7 @@ export function HomeView() {
     return () => window.clearInterval(timer);
   }, [tonightsPicks.length, isPickPaused, reduce]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

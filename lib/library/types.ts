@@ -64,6 +64,12 @@ export interface Season {
   episodes: Episode[];
 }
 
+export interface WatchProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string | null;
+}
+
 /**
  * TMDB-aligned media shape so mock data can be swapped for TMDB API responses later.
  */
@@ -88,6 +94,8 @@ export interface Title {
   poster_path: string | null;
   backdrop_path: string | null;
   gallery_images?: string[];
+  watch_providers?: WatchProvider[];
+  watch_providers_link?: string | null;
   art: PosterArt;
   cast: CastMember[];
   seasons?: Season[];

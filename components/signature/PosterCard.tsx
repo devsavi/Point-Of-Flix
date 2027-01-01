@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Heart, Star } from "lucide-react";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
+import { WatchProviders } from "@/components/signature/WatchProviders";
 import type { TitleProgress } from "@/lib/library/selectors";
 import type { Title } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
@@ -94,7 +95,7 @@ export function PosterCard({
       <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
         <Link
           href={detailHref}
-          className="truncate text-sm font-semibold text-text hover:underline"
+          className="break-words text-sm font-semibold leading-snug text-text hover:underline"
         >
           {title.name}
         </Link>
@@ -103,27 +104,35 @@ export function PosterCard({
           {title.director_or_creator?.trim() || "N/A"}
         </p>
 
-        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 type-small text-muted">
-          <span>{title.year}</span>
-          <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1">
-            <Star
-              size={12}
-              strokeWidth={2}
-              className="fill-star text-star"
-              aria-hidden="true"
-            />
-            <span className="tabular-nums">{title.rating.toFixed(1)}</span>
-          </span>
-          {progress ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {progress.watched}/{progress.total}
-              </span>
-            </>
-          ) : null}
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-2 type-small text-muted">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span>{title.year}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <Star
+                size={12}
+                strokeWidth={2}
+                className="fill-star text-star"
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{title.rating.toFixed(1)}</span>
+            </span>
+            {progress ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">
+                  {progress.watched}/{progress.total}
+                </span>
+              </>
+            ) : null}
+          </p>
+          <WatchProviders
+            providers={title.watch_providers}
+            compact
+            max={3}
+            className="shrink-0"
+          />
+        </div>
 
         {showGenres && title.genres.length > 0 ? (
           <p className="mt-1 truncate type-small text-muted">
@@ -131,18 +140,20 @@ export function PosterCard({
           </p>
         ) : null}
 
-        <div
-          className="mt-3 h-1 w-full overflow-hidden rounded-full bg-line"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Progress for ${title.name}`}
-        >
+        <div className="mt-auto pt-3">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
-            style={{ width: `${percent}%` }}
-          />
+            className="h-1 w-full overflow-hidden rounded-full bg-line"
+            role="progressbar"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Progress for ${title.name}`}
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
         </div>
 
         {customAction ? (

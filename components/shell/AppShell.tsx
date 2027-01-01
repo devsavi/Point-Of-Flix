@@ -167,7 +167,7 @@ function SearchDialog({
           </div>
           <button
             type="submit"
-            className="h-11 shrink-0 rounded-full bg-solid px-4 text-sm font-medium text-on-solid transition-opacity hover:opacity-90"
+            className="h-11 shrink-0 whitespace-nowrap rounded-full bg-solid px-3.5 text-sm font-medium text-on-solid transition-opacity hover:opacity-90 sm:px-4"
           >
             See all
           </button>
@@ -182,7 +182,7 @@ function SearchDialog({
           ) : null}
         </div>
 
-        <div className="max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
+        <div className="max-h-[55dvh] space-y-1.5 overflow-y-auto pr-1 sm:max-h-[320px]">
           {results.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted">
               {searching

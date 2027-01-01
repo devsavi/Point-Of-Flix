@@ -139,7 +139,7 @@ export function ListFormDialog({
 
           <fieldset className={cn("space-y-2", listAccentClassName(color))}>
             <legend className="text-sm font-medium text-text">Icon</legend>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {LIST_ICON_OPTIONS.map((item) => {
                 const selected = emoji === item.key;
                 return (

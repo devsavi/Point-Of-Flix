@@ -23,8 +23,8 @@ import { PosterCard } from "@/components/signature/PosterCard";
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -100,7 +100,7 @@ export function ListDetailView({ id }: { id: string }) {
     });
   }, [snapshot, allTitles, filter]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

@@ -11,7 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ErrorState, PageSkeleton } from "@/components/shell/LibraryStates";
+import { ErrorState } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import { Button } from "@/components/ui/button";
 import { MilestonesSection } from "@/features/stats/MilestonesSection";
 import { StatsShareDialog } from "@/features/stats/StatsShareDialog";
@@ -55,7 +56,7 @@ export function StatsView() {
     };
   }, [snapshot]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot || !data) {
     return (
       <div className="container-reel py-14">

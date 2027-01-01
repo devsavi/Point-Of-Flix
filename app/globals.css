@@ -381,8 +381,148 @@
   .marquee-track--reverse {
     animation: none;
   }
+  .pof-splash-bowl,
+  .pof-splash-tail,
+  .pof-splash-dot,
+  .pof-splash-play,
+  .pof-splash-moon,
+  .pof-splash-mark,
+  .pof-dots > * {
+    animation: none !important;
+  }
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* Brand splash screen & loading dots */
+.pof-splash-a {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pof-splash-bowl {
+  transform-origin: left center;
+  animation: pof-splash-bowl 3.2s ease-in-out infinite both;
+}
+
+@keyframes pof-splash-bowl {
+  0%,
+  3.1% {
+    transform: scaleX(0);
+  }
+  25%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pof-splash-tail {
+  animation: pof-splash-tail 3.2s cubic-bezier(0.3, 1.4, 0.5, 1) infinite both;
+}
+
+@keyframes pof-splash-tail {
+  0%,
+  10.9% {
+    opacity: 0;
+    transform: translate(-24px, 24px);
+  }
+  26.6%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pof-splash-dot {
+  animation: pof-splash-dot 3.2s cubic-bezier(0.3, 1.4, 0.5, 1) infinite both;
+}
+
+@keyframes pof-splash-dot {
+  0%,
+  21.9% {
+    transform: scale(0);
+  }
+  35.9%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pof-splash-play {
+  animation: pof-splash-play 3.2s cubic-bezier(0.3, 1.4, 0.5, 1) infinite both;
+}
+
+@keyframes pof-splash-play {
+  0%,
+  29.7% {
+    opacity: 0;
+    transform: translateX(-26px) scale(0.4);
+  }
+  46.9%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pof-splash-moon {
+  animation: pof-splash-moon 3.2s ease-out infinite both;
+}
+
+@keyframes pof-splash-moon {
+  0%,
+  37.5% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  54.7%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pof-splash-mark {
+  animation: pof-splash-mark 3.2s ease-in infinite;
+}
+
+@keyframes pof-splash-mark {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.pof-dots > * {
+  animation: pof-dots 1.2s ease-in-out infinite;
+}
+
+.pof-dots > :nth-child(1) {
+  animation-delay: 0s;
+}
+
+.pof-dots > :nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pof-dots > :nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pof-dots {
+  0%,
+  70%,
+  100% {
+    opacity: 0.18;
+  }
+  30% {
+    opacity: 1;
   }
 }
 

@@ -7,8 +7,8 @@ import { WatchlistsIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ListIcon } from "@/components/lists/ListIcon";
@@ -25,7 +25,7 @@ export function ListsView() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Watchlist | null>(null);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

@@ -366,7 +366,7 @@ export function MilestonesSection({
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         {selected ? (
           <DialogContent className="max-w-lg rounded-[24px] border-line bg-bg">
-            <DialogHeader className="items-center text-center sm:items-start sm:text-left">
+            <DialogHeader className="items-center pr-0 pt-2 text-center sm:items-start sm:pr-10 sm:pt-0 sm:text-left">
               <div className="flex flex-col items-center gap-4 sm:flex-row">
                 <MilestoneArtwork
                   item={selected}

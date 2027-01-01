@@ -682,7 +682,7 @@ export function StatsShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto rounded-[24px] border-line bg-bg p-6 sm:p-8">
+      <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto rounded-[24px] border-line bg-bg p-4 sm:p-6 lg:p-8">
         <DialogHeader>
           <DialogTitle className="font-display text-3xl font-normal text-text">
             Share your progress
@@ -694,7 +694,7 @@ export function StatsShareDialog({
 
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
           {/* Controls */}
-          <div className="space-y-5 rounded-[20px] border border-line bg-surface p-5">
+          <div className="space-y-5 rounded-[20px] border border-line bg-surface p-4 sm:p-5">
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-text">Template</legend>
               <div className="flex flex-wrap gap-2">
@@ -874,7 +874,7 @@ export function StatsShareDialog({
           </div>
 
           {/* Live preview stage */}
-          <div className="flex min-h-[380px] items-center justify-center rounded-[20px] border border-line bg-surface/60 p-4 sm:p-6">
+          <div className="flex min-h-[260px] items-center justify-center rounded-[20px] border border-line bg-surface/60 p-4 sm:min-h-[380px] sm:p-6">
             <div
               className={cn(
                 palette.previewClass,

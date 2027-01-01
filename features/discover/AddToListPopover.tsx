@@ -71,7 +71,7 @@ export function AddToListPopover({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="center" className="w-72">
+      <PopoverContent align="center" className="w-72 max-w-[calc(100vw-1.5rem)]">
         <p className="text-sm font-semibold text-text">Save to lists</p>
         <p className="mt-0.5 type-small text-muted truncate">{titleName}</p>
         <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto">

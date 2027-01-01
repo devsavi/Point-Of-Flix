@@ -17,8 +17,8 @@ import { NoPlansIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -203,7 +203,7 @@ export function PlannerView() {
     });
   }, [calendarMode, cursorDate]);
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">

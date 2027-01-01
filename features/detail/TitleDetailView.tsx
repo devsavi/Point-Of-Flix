@@ -21,8 +21,8 @@ import { NoNotesIcon } from "@/components/empty-state-icons";
 import {
   EmptyState,
   ErrorState,
-  PageSkeleton,
 } from "@/components/shell/LibraryStates";
+import { SplashScreen } from "@/components/shell/SplashScreen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,6 +39,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AddToListPopover } from "@/features/discover/AddToListPopover";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
+import { WatchProviders } from "@/components/signature/WatchProviders";
 import { PlanDialog } from "@/features/planner/PlanDialog";
 import { ListIcon } from "@/components/lists/ListIcon";
 import { useLibrary } from "@/lib/library/LibraryContext";
@@ -154,8 +155,13 @@ export function TitleDetailView({
       title!.cast.length > 0 &&
       title!.cast.some((member) => member.profile_path === undefined);
     const needsGallery = Boolean(title) && title!.gallery_images === undefined;
+    const needsProviders = Boolean(title) && title!.watch_providers === undefined;
     const needsDetails =
-      !title || title.cast.length === 0 || needsCastProfiles || needsGallery;
+      !title ||
+      title.cast.length === 0 ||
+      needsCastProfiles ||
+      needsGallery ||
+      needsProviders;
     if (!needsEpisodes && !needsDetails) return;
 
     let cancelled = false;
@@ -178,7 +184,7 @@ export function TitleDetailView({
     };
   }, [id, loading, snapshot, title, upsertTitle]);
 
-  if (loading || (!title && fetchingDetail)) return <PageSkeleton />;
+  if (loading || (!title && fetchingDetail)) return <SplashScreen />;
   if (error || !snapshot) {
     return (
       <div className="container-reel py-14">
@@ -292,7 +298,6 @@ export function TitleDetailView({
                   aria-hidden="true"
                 />
                 <span className="tabular-nums">{title.rating.toFixed(1)}</span>
-                <span className="font-normal text-muted">/ 10</span>
               </span>
               <span className="tabular-nums">{title.year}</span>
               <span className="inline-flex items-center gap-1.5">
@@ -308,6 +313,15 @@ export function TitleDetailView({
                 </strong>
               </span>
             </div>
+
+            {title.watch_providers && title.watch_providers.length > 0 ? (
+              <div className="mt-4">
+                <WatchProviders
+                  providers={title.watch_providers}
+                  link={title.watch_providers_link}
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="mt-8 space-y-5">
@@ -954,7 +968,22 @@ export function TitleDetailView({
           if (!open) setActiveImageIndex(null);
         }}
       >
-        <DialogContent className="max-w-5xl border-line bg-surface p-3 sm:p-4">
+        <DialogContent
+          className="max-w-5xl border-line bg-surface p-3 sm:p-4"
+          onKeyDown={(event) => {
+            if (activeImageIndex === null || galleryImages.length <= 1) return;
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              setActiveImageIndex(
+                (activeImageIndex - 1 + galleryImages.length) %
+                  galleryImages.length,
+              );
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              setActiveImageIndex((activeImageIndex + 1) % galleryImages.length);
+            }
+          }}
+        >
           <DialogTitle className="sr-only">
             {title.name} gallery image{" "}
             {activeImageIndex !== null ? activeImageIndex + 1 : ""}
@@ -965,7 +994,7 @@ export function TitleDetailView({
                 <img
                   src={galleryImages[activeImageIndex]!.full}
                   alt={`${title.name} still ${activeImageIndex + 1}`}
-                  className="max-h-[75vh] w-full object-contain"
+                  className="max-h-[65dvh] w-full object-contain sm:max-h-[75dvh]"
                 />
                 {galleryImages.length > 1 ? (
                   <>
@@ -978,7 +1007,7 @@ export function TitleDetailView({
                             galleryImages.length,
                         )
                       }
-                      className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg"
+                      className="absolute left-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg sm:left-3"
                     >
                       <ChevronLeft size={18} aria-hidden="true" />
                     </button>
@@ -990,7 +1019,7 @@ export function TitleDetailView({
                           (activeImageIndex + 1) % galleryImages.length,
                         )
                       }
-                      className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg"
+                      className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg/85 text-text backdrop-blur-sm transition-colors hover:bg-bg sm:right-3"
                     >
                       <ChevronRight size={18} aria-hidden="true" />
                     </button>

@@ -7,6 +7,7 @@ import type {
   PosterPalette,
   Season,
   Title,
+  WatchProvider,
 } from "@/lib/library/types";
 
 const TMDB_API_BASE = "https://api.themoviedb.org/3";
@@ -194,11 +195,32 @@ interface TmdbListItem {
   release_date?: string;
   first_air_date?: string;
   vote_average?: number;
+  vote_count?: number;
+  popularity?: number;
   genre_ids?: number[];
   original_language?: string;
   origin_country?: string[];
   poster_path?: string | null;
   backdrop_path?: string | null;
+}
+
+interface TmdbPersonSearchItem {
+  id: number;
+  name: string;
+  popularity?: number;
+  known_for_department?: string;
+  known_for?: TmdbListItem[];
+}
+
+interface TmdbPersonCreditItem extends TmdbListItem {
+  job?: string;
+  department?: string;
+  character?: string;
+}
+
+interface TmdbCombinedCreditsResponse {
+  cast?: TmdbPersonCreditItem[];
+  crew?: TmdbPersonCreditItem[];
 }
 
 interface TmdbCredits {
@@ -213,6 +235,26 @@ interface TmdbCredits {
 
 interface TmdbImagesResponse {
   backdrops?: { file_path?: string | null }[];
+}
+
+interface TmdbWatchProviderEntry {
+  provider_id: number;
+  provider_name: string;
+  logo_path?: string | null;
+  display_priority?: number;
+}
+
+interface TmdbWatchProvidersCountry {
+  link?: string;
+  flatrate?: TmdbWatchProviderEntry[];
+  free?: TmdbWatchProviderEntry[];
+  ads?: TmdbWatchProviderEntry[];
+  rent?: TmdbWatchProviderEntry[];
+  buy?: TmdbWatchProviderEntry[];
+}
+
+interface TmdbWatchProvidersResponse {
+  results?: Record<string, TmdbWatchProvidersCountry>;
 }
 
 interface TmdbMovieDetail {
@@ -232,6 +274,7 @@ interface TmdbMovieDetail {
   backdrop_path?: string | null;
   credits?: TmdbCredits;
   images?: TmdbImagesResponse;
+  "watch/providers"?: TmdbWatchProvidersResponse;
 }
 
 interface TmdbSeasonSummary {
@@ -262,6 +305,7 @@ interface TmdbTvDetail {
   last_episode_to_air?: { runtime?: number | null } | null;
   credits?: TmdbCredits;
   images?: TmdbImagesResponse;
+  "watch/providers"?: TmdbWatchProvidersResponse;
 }
 
 interface TmdbSeasonDetail {
@@ -306,11 +350,90 @@ function mapGalleryImages(
   return result;
 }
 
+function extractWatchProviders(
+  wp: TmdbWatchProvidersResponse | undefined,
+): { providers: WatchProvider[]; link: string | null } {
+  const results = wp?.results;
+  if (!results) return { providers: [], link: null };
+
+  const regionOrder = ["US", "GB", "CA", "AU", "IN"];
+  let region: TmdbWatchProvidersCountry | undefined;
+  for (const code of regionOrder) {
+    const candidate = results[code];
+    if (
+      candidate &&
+      (candidate.flatrate?.length ||
+        candidate.free?.length ||
+        candidate.ads?.length)
+    ) {
+      region = candidate;
+      break;
+    }
+  }
+  if (!region) {
+    region =
+      results.US ??
+      Object.values(results).find(
+        (c) =>
+          c &&
+          (c.flatrate?.length || c.free?.length || c.ads?.length || c.rent?.length),
+      ) ??
+      Object.values(results)[0];
+  }
+  if (!region) return { providers: [], link: null };
+
+  const streamCandidates = [
+    ...(region.flatrate ?? []),
+    ...(region.free ?? []),
+    ...(region.ads ?? []),
+  ];
+  const rawList =
+    streamCandidates.length > 0
+      ? streamCandidates
+      : [...(region.rent ?? []), ...(region.buy ?? [])];
+
+  const seen = new Set<number>();
+  const providers = rawList
+    .filter((entry) => {
+      if (!entry.provider_name || seen.has(entry.provider_id)) return false;
+      seen.add(entry.provider_id);
+      return true;
+    })
+    .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999))
+    .slice(0, 5)
+    .map((entry) => ({
+      provider_id: entry.provider_id,
+      provider_name: entry.provider_name,
+      logo_path: entry.logo_path ?? null,
+    }));
+
+  return { providers, link: region.link ?? null };
+}
+
+function extractDirectorOrCreator(
+  type: MediaType,
+  credits: TmdbCredits | undefined,
+  createdBy?: { id: number; name: string }[],
+): string {
+  if (type === "movie") {
+    return (
+      credits?.crew?.find((c) => c.job === "Director")?.name ??
+      credits?.crew?.find((c) => c.department === "Directing")?.name ??
+      credits?.crew?.find((c) => c.job === "Screenplay" || c.job === "Writer")?.name ??
+      "N/A"
+    );
+  }
+  return (
+    createdBy?.[0]?.name ??
+    credits?.crew?.find((c) => c.job === "Executive Producer")?.name ??
+    credits?.crew?.find((c) => c.job === "Director")?.name ??
+    "N/A"
+  );
+}
+
 function mapMovieDetail(data: TmdbMovieDetail, trendingRank?: number): Title {
-  const director =
-    data.credits?.crew?.find((c) => c.job === "Director")?.name ??
-    data.credits?.crew?.find((c) => c.department === "Directing")?.name ??
-    "N/A";
+  const director = extractDirectorOrCreator("movie", data.credits);
+  const { providers, link } = extractWatchProviders(data["watch/providers"]);
   const releaseDate = data.release_date || "";
   const rating = roundRating(data.vote_average);
   const country =
@@ -341,6 +464,8 @@ function mapMovieDetail(data: TmdbMovieDetail, trendingRank?: number): Title {
     poster_path: data.poster_path ?? null,
     backdrop_path: data.backdrop_path ?? null,
     gallery_images: mapGalleryImages(data.images, data.backdrop_path),
+    watch_providers: providers,
+    watch_providers_link: link,
     art: makeArt(data.id, "movie", "Feature film"),
     cast: mapCast(data.credits),
     trending_rank: trendingRank,
@@ -374,10 +499,8 @@ function mapTvDetail(
   trendingRank?: number,
 ): Title {
   const titleId = `tmdb-tv-${data.id}`;
-  const creator =
-    data.created_by?.[0]?.name ??
-    data.credits?.crew?.find((c) => c.job === "Executive Producer")?.name ??
-    "N/A";
+  const creator = extractDirectorOrCreator("tv", data.credits, data.created_by);
+  const { providers, link } = extractWatchProviders(data["watch/providers"]);
   const firstAirDate = data.first_air_date || "";
   const rating = roundRating(data.vote_average);
   const avgRuntime =
@@ -416,6 +539,8 @@ function mapTvDetail(
     poster_path: data.poster_path ?? null,
     backdrop_path: data.backdrop_path ?? null,
     gallery_images: mapGalleryImages(data.images, data.backdrop_path),
+    watch_providers: providers,
+    watch_providers_link: link,
     art: makeArt(
       data.id,
       "tv",
@@ -482,7 +607,7 @@ export async function fetchTmdbTitleDetail(
 
   if (type === "movie") {
     const data = await tmdbFetch<TmdbMovieDetail>(`/movie/${tmdbId}`, {
-      append_to_response: "credits,images",
+      append_to_response: "credits,images,watch/providers",
       include_image_language: "en,null",
       language: "en-US",
     });
@@ -490,7 +615,7 @@ export async function fetchTmdbTitleDetail(
   }
 
   const data = await tmdbFetch<TmdbTvDetail>(`/tv/${tmdbId}`, {
-    append_to_response: "credits,images",
+    append_to_response: "credits,images,watch/providers",
     include_image_language: "en,null",
     language: "en-US",
   });
@@ -587,6 +712,47 @@ export interface TmdbPaginatedResult {
   totalResults: number;
 }
 
+async function enrichTitlesWithCardDetails(titles: Title[]): Promise<Title[]> {
+  if (titles.length === 0) return titles;
+  const results = await Promise.allSettled(
+    titles.map((title) =>
+      title.type === "movie"
+        ? tmdbFetch<TmdbMovieDetail>(`/movie/${title.tmdb_id}`, {
+            append_to_response: "credits,watch/providers",
+            language: "en-US",
+          })
+        : tmdbFetch<TmdbTvDetail>(`/tv/${title.tmdb_id}`, {
+            append_to_response: "credits,watch/providers",
+            language: "en-US",
+          }),
+    ),
+  );
+
+  return titles.map((title, idx) => {
+    const res = results[idx];
+    if (!res || res.status !== "fulfilled") return title;
+    const detail = res.value;
+    const director_or_creator =
+      title.type === "movie"
+        ? extractDirectorOrCreator("movie", detail.credits)
+        : extractDirectorOrCreator(
+            "tv",
+            detail.credits,
+            (detail as TmdbTvDetail).created_by,
+          );
+    const { providers, link } = extractWatchProviders(detail["watch/providers"]);
+    return {
+      ...title,
+      director_or_creator:
+        director_or_creator !== "N/A"
+          ? director_or_creator
+          : title.director_or_creator,
+      watch_providers: providers,
+      watch_providers_link: link,
+    };
+  });
+}
+
 /**
  * Fetches a page of trending movies and/or TV shows from TMDB for browsing/load more.
  */
@@ -607,9 +773,10 @@ export async function fetchTmdbDiscover(
       { language: "en-US", page: safePage },
       600,
     );
-    const titles = (res.results ?? [])
+    const baseTitles = (res.results ?? [])
       .filter((item) => item.poster_path)
       .map((item) => mapListItemFallback(item, type));
+    const titles = await enrichTitlesWithCardDetails(baseTitles);
     return {
       titles,
       page: res.page ?? safePage,
@@ -633,12 +800,13 @@ export async function fetchTmdbDiscover(
 
   const movies = (moviesRes.results ?? []).filter((m) => m.poster_path);
   const tv = (tvRes.results ?? []).filter((t) => t.poster_path);
-  const titles: Title[] = [];
+  const baseTitles: Title[] = [];
   const maxLen = Math.max(movies.length, tv.length);
   for (let i = 0; i < maxLen; i++) {
-    if (tv[i]) titles.push(mapListItemFallback(tv[i]!, "tv"));
-    if (movies[i]) titles.push(mapListItemFallback(movies[i]!, "movie"));
+    if (tv[i]) baseTitles.push(mapListItemFallback(tv[i]!, "tv"));
+    if (movies[i]) baseTitles.push(mapListItemFallback(movies[i]!, "movie"));
   }
+  const titles = await enrichTitlesWithCardDetails(baseTitles);
 
   return {
     titles,
@@ -653,8 +821,126 @@ export async function fetchTmdbDiscover(
   };
 }
 
+async function fetchPersonCreditsTitles(
+  query: string,
+  type: "all" | "movie" | "tv",
+): Promise<{ titles: Title[]; hasStrongPersonMatch: boolean }> {
+  const q = query.toLowerCase();
+  const peopleRes = await tmdbFetch<{ results?: TmdbPersonSearchItem[] }>(
+    "/search/person",
+    {
+      query,
+      include_adult: "false",
+      language: "en-US",
+      page: 1,
+    },
+    300,
+  );
+
+  const candidates = (peopleRes.results ?? [])
+    .filter((person) => Boolean(person.name))
+    .map((person) => {
+      const lower = person.name.toLowerCase();
+      let score = 0;
+      if (lower === q) score = 3;
+      else if (lower.startsWith(q)) score = 2;
+      else if (lower.includes(q)) score = 1;
+      return { person, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return (b.person.popularity ?? 0) - (a.person.popularity ?? 0);
+    })
+    .slice(0, 2);
+
+  if (candidates.length === 0) {
+    return { titles: [], hasStrongPersonMatch: false };
+  }
+
+  const hasStrongPersonMatch = candidates.some((c) => c.score >= 2);
+  const creditsResults = await Promise.allSettled(
+    candidates.map(({ person }) =>
+      tmdbFetch<TmdbCombinedCreditsResponse>(
+        `/person/${person.id}/combined_credits`,
+        { language: "en-US" },
+        3600,
+      ),
+    ),
+  );
+
+  const collected = new Map<string, { item: TmdbListItem; resolvedType: MediaType; rankScore: number }>();
+
+  creditsResults.forEach((result, index) => {
+    const { person } = candidates[index]!;
+    if (result.status !== "fulfilled") {
+      for (const kf of person.known_for ?? []) {
+        const mediaType = kf.media_type;
+        if (mediaType !== "movie" && mediaType !== "tv") continue;
+        if (type !== "all" && mediaType !== type) continue;
+        const key = `${mediaType}-${kf.id}`;
+        if (!collected.has(key)) {
+          collected.set(key, {
+            item: kf,
+            resolvedType: mediaType,
+            rankScore: (kf.vote_count ?? 0) + (kf.popularity ?? 0) * 10,
+          });
+        }
+      }
+      return;
+    }
+
+    const castCredits = result.value.cast ?? [];
+    const crewCredits = (result.value.crew ?? []).filter((entry) => {
+      const job = (entry.job ?? "").toLowerCase();
+      const dept = (entry.department ?? "").toLowerCase();
+      return (
+        job === "director" ||
+        job === "creator" ||
+        job === "screenplay" ||
+        job === "writer" ||
+        job === "executive producer" ||
+        dept === "directing"
+      );
+    });
+
+    const merged = [...castCredits, ...crewCredits]
+      .filter((entry) => {
+        if (entry.media_type !== "movie" && entry.media_type !== "tv") {
+          return false;
+        }
+        if (type !== "all" && entry.media_type !== type) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const scoreA = (a.vote_count ?? 0) + (a.popularity ?? 0) * 10;
+        const scoreB = (b.vote_count ?? 0) + (b.popularity ?? 0) * 10;
+        return scoreB - scoreA;
+      })
+      .slice(0, 24);
+
+    for (const entry of merged) {
+      const mediaType: MediaType = entry.media_type === "tv" ? "tv" : "movie";
+      const key = `${mediaType}-${entry.id}`;
+      const rankScore = (entry.vote_count ?? 0) + (entry.popularity ?? 0) * 10;
+      const existing = collected.get(key);
+      if (!existing || rankScore > existing.rankScore) {
+        collected.set(key, { item: entry, resolvedType: mediaType, rankScore });
+      }
+    }
+  });
+
+  const titles = [...collected.values()]
+    .sort((a, b) => b.rankScore - a.rankScore)
+    .slice(0, 24)
+    .map(({ item, resolvedType }) => mapListItemFallback(item, resolvedType));
+
+  return { titles, hasStrongPersonMatch };
+}
+
 /**
- * Searches TMDB for movies and/or TV shows matching the query with pagination.
+ * Searches TMDB for movies and/or TV shows matching the query (including
+ * actors, cast, and directors) with pagination.
  */
 export async function searchTmdbPaginated(
   query: string,
@@ -674,30 +960,45 @@ export async function searchTmdbPaginated(
         ? "/search/tv"
         : "/search/multi";
 
-  const data = await tmdbFetch<{
-    results: TmdbListItem[];
-    page?: number;
-    total_pages?: number;
-    total_results?: number;
-  }>(
-    path,
-    {
-      query: trimmed,
-      include_adult: "false",
-      language: "en-US",
-      page: safePage,
-    },
-    300,
-  );
+  const [titleSearchResult, personSearchResult] = await Promise.allSettled([
+    tmdbFetch<{
+      results: TmdbListItem[];
+      page?: number;
+      total_pages?: number;
+      total_results?: number;
+    }>(
+      path,
+      {
+        query: trimmed,
+        include_adult: "false",
+        language: "en-US",
+        page: safePage,
+      },
+      300,
+    ),
+    safePage === 1
+      ? fetchPersonCreditsTitles(trimmed, type)
+      : Promise.resolve({ titles: [], hasStrongPersonMatch: false }),
+  ]);
 
-  const items = (data.results ?? []).filter((item) => {
+  if (
+    titleSearchResult.status === "rejected" &&
+    personSearchResult.status === "rejected"
+  ) {
+    throw titleSearchResult.reason;
+  }
+
+  const titleData =
+    titleSearchResult.status === "fulfilled" ? titleSearchResult.value : null;
+
+  const items = (titleData?.results ?? []).filter((item) => {
     if (type === "all") {
       return item.media_type === "movie" || item.media_type === "tv";
     }
     return true;
   });
 
-  const titles = items.map((item) => {
+  const titleMatches = items.map((item) => {
     const resolvedType: MediaType =
       type === "all"
         ? item.media_type === "tv"
@@ -707,11 +1008,41 @@ export async function searchTmdbPaginated(
     return mapListItemFallback(item, resolvedType);
   });
 
+  const personTitles =
+    personSearchResult.status === "fulfilled"
+      ? personSearchResult.value.titles
+      : [];
+  const hasStrongPersonMatch =
+    personSearchResult.status === "fulfilled"
+      ? personSearchResult.value.hasStrongPersonMatch
+      : false;
+
+  const lowerQuery = trimmed.toLowerCase();
+  const hasExactTitleMatch = titleMatches.some(
+    (t) => t.name.toLowerCase() === lowerQuery,
+  );
+
+  const ordered =
+    hasStrongPersonMatch && !hasExactTitleMatch
+      ? [...personTitles, ...titleMatches]
+      : [...titleMatches, ...personTitles];
+
+  const seen = new Set<string>();
+  const baseTitles: Title[] = [];
+  for (const title of ordered) {
+    if (seen.has(title.id)) continue;
+    seen.add(title.id);
+    baseTitles.push(title);
+  }
+
+  const enrichedHead = await enrichTitlesWithCardDetails(baseTitles.slice(0, 20));
+  const titles = [...enrichedHead, ...baseTitles.slice(20)];
+
   return {
     titles,
-    page: data.page ?? safePage,
-    totalPages: Math.min(data.total_pages ?? safePage, 500),
-    totalResults: data.total_results ?? titles.length,
+    page: titleData?.page ?? safePage,
+    totalPages: Math.min(titleData?.total_pages ?? safePage, 500),
+    totalResults: Math.max(titleData?.total_results ?? 0, titles.length),
   };
 }
 

@@ -3,6 +3,7 @@ export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 export type TmdbPosterSize = "w185" | "w342" | "w500" | "w780" | "original";
 export type TmdbBackdropSize = "w780" | "w1280" | "original";
 export type TmdbProfileSize = "w45" | "w185" | "h632" | "original";
+export type TmdbLogoSize = "w45" | "w92" | "w154" | "w185" | "original";
 
 export function getTmdbPosterUrl(
   posterPath: string | null | undefined,
@@ -37,5 +38,17 @@ export function getTmdbProfileUrl(
     return profilePath;
   }
   const normalized = profilePath.startsWith("/") ? profilePath : `/${profilePath}`;
+  return `${TMDB_IMAGE_BASE}/${size}${normalized}`;
+}
+
+export function getTmdbLogoUrl(
+  logoPath: string | null | undefined,
+  size: TmdbLogoSize = "w92",
+): string | null {
+  if (!logoPath) return null;
+  if (logoPath.startsWith("http://") || logoPath.startsWith("https://")) {
+    return logoPath;
+  }
+  const normalized = logoPath.startsWith("/") ? logoPath : `/${logoPath}`;
   return `${TMDB_IMAGE_BASE}/${size}${normalized}`;
 }
