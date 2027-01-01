@@ -10,7 +10,6 @@ import {
   Home,
   Layers,
   Menu,
-  Palette,
   Search,
   Settings,
   Share2,
@@ -37,6 +36,7 @@ import {
 import { APP_NAME, NAV_ITEMS } from "@/lib/brand";
 import { PosterArtwork } from "@/components/signature/PosterArtwork";
 import { useLibrary } from "@/lib/library/LibraryContext";
+import { getPlanMetrics, getWatchStreakDays } from "@/lib/library/selectors";
 import type { Title } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
 
@@ -240,6 +240,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { snapshot } = useLibrary();
 
+  const libraryStats = useMemo(() => {
+    if (!snapshot) return null;
+    const activePlans = snapshot.plans.filter(
+      (plan) => getPlanMetrics(snapshot, plan).status !== "complete",
+    ).length;
+    const streakDays = getWatchStreakDays(snapshot);
+    return {
+      lists: snapshot.watchlists.length,
+      plans: activePlans,
+      streak: streakDays,
+    };
+  }, [snapshot]);
+
   return (
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <a
@@ -329,7 +342,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {[
                     { label: "Share a list", href: "/share", icon: Share2 },
                     { label: "Settings & data", href: "/settings", icon: Settings },
-                    { label: "Component kit", href: "/kit", icon: Palette },
                   ].map((item) => {
                     const Icon = item.icon;
                     const active = isActive(pathname, item.href);
@@ -359,27 +371,31 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
 
-                {snapshot ? (
+                {libraryStats ? (
                   <div className="mt-auto rounded-[18px] border border-line bg-surface p-4">
                     <p className="type-small text-muted">Your library</p>
                     <div className="mt-2 grid grid-cols-3 gap-2 text-center">
                       <div>
-                        <p className="font-display text-2xl text-text">
-                          {snapshot.titles.length}
+                        <p className="font-display text-2xl text-text tabular-nums">
+                          {libraryStats.lists}
                         </p>
-                        <p className="type-small text-muted">Titles</p>
+                        <p className="type-small text-muted">
+                          {libraryStats.lists === 1 ? "List" : "Lists"}
+                        </p>
                       </div>
                       <div>
-                        <p className="font-display text-2xl text-text">
-                          {snapshot.watchlists.length}
+                        <p className="font-display text-2xl text-text tabular-nums">
+                          {libraryStats.plans}
                         </p>
-                        <p className="type-small text-muted">Lists</p>
+                        <p className="type-small text-muted">
+                          {libraryStats.plans === 1 ? "Plan" : "Plans"}
+                        </p>
                       </div>
                       <div>
-                        <p className="font-display text-2xl text-text">
-                          {snapshot.plans.length}
+                        <p className="font-display text-2xl text-text tabular-nums">
+                          {libraryStats.streak}d
                         </p>
-                        <p className="type-small text-muted">Plans</p>
+                        <p className="type-small text-muted">Streak</p>
                       </div>
                     </div>
                   </div>

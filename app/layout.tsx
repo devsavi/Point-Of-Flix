@@ -4,7 +4,7 @@ import { Toaster } from "sonner";
 import { AppShell } from "@/components/shell/AppShell";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, SITE_URL } from "@/lib/brand";
 import { LibraryProvider } from "@/lib/library/LibraryContext";
 import "./globals.css";
 
@@ -17,18 +17,35 @@ const gloock = Gloock({
 
 const urbanist = Urbanist({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-urbanist",
   display: "swap",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${APP_NAME} — Plan what you watch`,
     template: `%s · ${APP_NAME}`,
   },
   description:
     "Keep multiple movie and TV watchlists, track episodes, set deadlines, measure coverage, and share your progress.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME} — Plan what you watch`,
+    description:
+      "Keep multiple movie and TV watchlists, track episodes, set deadlines, measure coverage, and share your progress.",
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} — Plan what you watch`,
+    description:
+      "Keep multiple movie and TV watchlists, track episodes, set deadlines, measure coverage, and share your progress.",
+  },
   icons: {
     icon: [{ url: "/app-icon.svg", type: "image/svg+xml" }],
     shortcut: ["/app-icon.svg"],

@@ -228,8 +228,7 @@ export function KitView() {
   return (
     <div className="container-reel py-10 md:py-16 space-y-12">
       <header className="max-w-2xl">
-        <Badge variant="tint">Design system</Badge>
-        <h1 className="mt-4 type-section text-text">
+        <h1 className="type-section text-text">
           Signature components & tokens
         </h1>
         <p className="mt-3 text-base text-muted">

@@ -1,5 +1,7 @@
 export const APP_NAME = "Point Of Flix";
 export const APP_SLUG = APP_NAME.toLowerCase().replace(/\s+/g, "-");
+export const SITE_URL =
+  "https://point-of-flix-git-main-savindu-weththasinghe.vercel.app";
 
 export const TMDB_ATTRIBUTION = {
   connected: false,
